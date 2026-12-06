@@ -32,6 +32,9 @@ func Trend(prev, cur *evidence.Evidence) *evidence.Trend {
 		switch {
 		case cur.Mutation == nil:
 			t.Survivors.Unknown = append(t.Survivors.Unknown, id)
+		case !ok && !cur.Mutation.Complete:
+			// The run stopped before reaching it.
+			t.Survivors.Unknown = append(t.Survivors.Unknown, id)
 		case !ok:
 			t.Survivors.Gone = append(t.Survivors.Gone, id)
 		case ns == evidence.Survived:

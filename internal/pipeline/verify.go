@@ -443,9 +443,9 @@ func riskOrder(rk evidence.Risk) []string {
 }
 
 func mustJSON(v any) []byte {
-	b, err := json.MarshalIndent(v, "", "  ")
+	b, err := evidence.JSON(v)
 	if err != nil {
 		panic(err) // evidence types always marshal
 	}
-	return append(b, '\n')
+	return b
 }

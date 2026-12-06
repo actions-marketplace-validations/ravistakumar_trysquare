@@ -74,3 +74,44 @@ func TestVerifyBadFlag(t *testing.T) {
 		t.Fatalf("exit %d, want %d", code, exitToolError)
 	}
 }
+
+// Code in the JSON output reads as code: "<", not "<".
+func TestVerifyJSONKeepsCodeReadable(t *testing.T) {
+	r := testrepo.New(t)
+	r.GoModule(t, "example.com/cmp")
+	r.Write(t, "cmp.go", "package cmp\n")
+	r.Commit(t, "base")
+	r.Write(t, "cmp.go", "package cmp\n\nfunc Less(a, b int) bool {\n\treturn a < b\n}\n")
+	r.Write(t, "cmp_test.go", "package cmp\n\nimport \"testing\"\n\nfunc TestLess(t *testing.T) {\n\tif !Less(1, 2) {\n\t\tt.Fatal(\"bad\")\n\t}\n}\n")
+	var out, errb bytes.Buffer
+	code := run([]string{"verify", "--json", "--repo", r.Dir, "--store", filepath.Join(t.TempDir(), "s")}, &out, &errb)
+	if code != exitOK {
+		t.Fatalf("exit %d; stderr:\n%s", code, errb.String())
+	}
+	if strings.Contains(out.String(), "\\u003c") || !strings.Contains(out.String(), "a <= b") {
+		t.Fatalf("JSON escapes code or lacks the survivor:\n%s", out.String())
+	}
+}
+
+// A reused run says so on stdout, not only in the progress on stderr.
+func TestVerifySaysWhenItReusesARun(t *testing.T) {
+	r := regressionRepo(t)
+	storeDir := filepath.Join(t.TempDir(), "s")
+	args := []string{"verify", "--no-mutation", "--repo", r.Dir, "--store", storeDir}
+	var out, errb bytes.Buffer
+	run(args, &out, &errb)
+	if strings.Contains(out.String(), "reused") {
+		t.Fatalf("first run claims reuse:\n%s", out.String())
+	}
+	out.Reset()
+	run(args, &out, &errb)
+	lines := strings.SplitN(out.String(), "\n", 3)
+	if len(lines) < 2 || !strings.HasPrefix(lines[1], "reused run_") {
+		t.Fatalf("second run's report does not say it was reused:\n%s", out.String())
+	}
+	out.Reset()
+	run(append(args, "--json"), &out, &errb)
+	if !strings.Contains(out.String(), `"reused": true`) {
+		t.Fatalf("JSON lacks reused:\n%s", out.String())
+	}
+}

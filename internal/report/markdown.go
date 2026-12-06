@@ -37,7 +37,7 @@ func heading(b *strings.Builder, e *evidence.Evidence) {
 		fmt.Fprintf(b, "## trysquare: %s\n", e.Verdict.Result)
 		return
 	}
-	fmt.Fprintf(b, "## trysquare: %s, %s to look at\n", e.Verdict.Result, plural(n, "gap", "gaps"))
+	fmt.Fprintf(b, "## trysquare: %s, %s to look first\n", e.Verdict.Result, plural(n, "place", "places"))
 }
 
 func short(sha string) string {
@@ -85,21 +85,49 @@ func signals(b *strings.Builder, e *evidence.Evidence) {
 		if t.RiskBefore != t.RiskAfter {
 			risk = fmt.Sprintf("risk %s → %s", t.RiskBefore, t.RiskAfter)
 		}
-		survivors := fmt.Sprintf("survivors %d → %d", t.SurvivorsBefore, t.SurvivorsAfter)
-		if t.PreviousUntested {
-			survivors = "survivors not compared: the previous run did not test mutants"
-		} else if n := len(t.Survivors.Unknown); n > 0 {
-			// Not run this time (time limit, --no-mutation): not a fix.
-			survivors += fmt.Sprintf(" · %d not checked again", n)
-		}
-		row("Since previous run", survivors+" · "+risk)
+		row("Since previous run", trendText(e, t)+" · "+risk)
 	}
 	b.WriteString("\n")
+}
+
+// trendText compares survivors with the previous run. A survivor that was
+// not run again is never counted as fixed: the count after it is then
+// unknown, or a lower bound.
+func trendText(e *evidence.Evidence, t *evidence.Trend) string {
+	switch {
+	case t.PreviousUntested:
+		return "survivors not compared: the previous run did not test mutants"
+	case e.Mutation == nil:
+		return "survivors not compared: this run did not test mutants"
+	}
+	n := len(t.Survivors.Unknown)
+	if n == 0 {
+		return fmt.Sprintf("survivors %d → %d", t.SurvivorsBefore, t.SurvivorsAfter)
+	}
+	after := "unknown"
+	if t.SurvivorsAfter > 0 {
+		after = fmt.Sprintf("%d or more", t.SurvivorsAfter)
+	}
+	return fmt.Sprintf("survivors %d → %s (%d not checked again)", t.SurvivorsBefore, after, n)
 }
 
 func riskText(e *evidence.Evidence) string {
 	if e.Risk.Level == "" {
 		return "not assessed"
+	}
+	// A low-risk reason ("test code") would mislabel a change that also
+	// touches files with no finding, so it is shown only when every changed
+	// file has one.
+	if e.Risk.Level == evidence.LevelLow {
+		found := map[string]bool{}
+		for _, f := range e.Risk.Findings {
+			found[f.Path] = true
+		}
+		for _, f := range e.Changes.Files {
+			if !found[f.Path] {
+				return string(e.Risk.Level)
+			}
+		}
 	}
 	var reasons []string
 	seen := map[string]bool{}

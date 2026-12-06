@@ -30,18 +30,58 @@ func Clean(s string) string {
 }
 
 // md makes repository text safe as Markdown prose or a table cell: it is
-// cleaned, then every character Markdown or HTML could act on is escaped.
+// cleaned (so it holds no line breaks), then every character Markdown or
+// HTML could act on in its place is escaped. Characters that cannot act
+// where they stand are left alone, so names and hints read the same in a
+// terminal as on GitHub: an underscore inside a word, a "<" that cannot
+// start a tag or autolink, a "#" or ">" that does not start the text.
 func md(s string) string {
-	s = Clean(s)
+	r := []rune(Clean(s))
 	var b strings.Builder
-	for _, r := range s {
-		switch r {
-		case '\\', '`', '*', '_', '[', ']', '<', '>', '|', '#', '~', '!', '&':
+	for i, c := range r {
+		if mdActive(r, i) {
 			b.WriteByte('\\')
 		}
-		b.WriteRune(r)
+		b.WriteRune(c)
 	}
 	return b.String()
+}
+
+func mdActive(r []rune, i int) bool {
+	at := func(j int) rune {
+		if j < 0 || j >= len(r) {
+			return ' '
+		}
+		return r[j]
+	}
+	word := func(c rune) bool { return unicode.IsLetter(c) || unicode.IsDigit(c) }
+	switch r[i] {
+	case '\\', '`', '*', '[', ']', '|', '~':
+		return true
+	case '_':
+		// Inside a word an underscore never opens or closes emphasis.
+		return !word(at(i-1)) || !word(at(i+1))
+	case '#', '>':
+		return i == 0 // a heading or a block quote
+	case '&':
+		// An entity reference: &name; or &#…;
+		return unicode.IsLetter(at(i+1)) || at(i+1) == '#'
+	case '<':
+		// An HTML tag, comment or instruction starts with a letter, / ! or ?.
+		if n := at(i + 1); unicode.IsLetter(n) || n == '/' || n == '!' || n == '?' {
+			return true
+		}
+		// An autolink is <…> with no space or < inside.
+		for j := i + 1; j < len(r); j++ {
+			switch r[j] {
+			case ' ', '<':
+				return false
+			case '>':
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // code renders repository text as an inline code span, fenced with more

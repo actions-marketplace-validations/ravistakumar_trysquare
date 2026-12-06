@@ -28,7 +28,7 @@ base aaaaaaa (v1.2.0) → head bbbbbbb (dirty) · 1 file, +3 −3 · complete in
 
 <details><summary>Run</summary>
 
-- run run\_20261205T190000Z\_aaaa
+- run run_20261205T190000Z_aaaa
 - head fingerprint sha256:2222
 - schema trysquare.evidence/v1
 

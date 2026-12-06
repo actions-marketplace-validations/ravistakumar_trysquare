@@ -2,7 +2,6 @@ package mcpserver
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -227,7 +226,7 @@ func (s *server) getEvidence(ctx context.Context, req *mcp.CallToolRequest, in G
 	if in.Format == "json" {
 		b, err := os.ReadFile(filepath.Join(runDir, store.EvidenceFile))
 		if err != nil {
-			if b, err = json.MarshalIndent(e, "", "  "); err != nil {
+			if b, err = evidence.JSON(e); err != nil {
 				return nil, EvidenceOutput{}, err
 			}
 		}

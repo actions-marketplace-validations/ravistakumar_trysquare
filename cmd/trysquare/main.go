@@ -41,7 +41,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return exitToolError
 	}
 	switch args[0] {
-	case "version":
+	case "version", "--version", "-v":
 		fmt.Fprintf(stdout, "trysquare %s (%s %s/%s)\n", version.Version, runtime.Version(), runtime.GOOS, runtime.GOARCH)
 		return exitOK
 	case "verify":

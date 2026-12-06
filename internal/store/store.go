@@ -133,11 +133,11 @@ func (s *Store) Save(e *evidence.Evidence, files map[string][]byte) error {
 		}
 		e.Files[n] = digest(files[n])
 	}
-	b, err := json.MarshalIndent(e, "", "  ")
+	b, err := evidence.JSON(e)
 	if err != nil {
 		return err
 	}
-	return writeFile(filepath.Join(dir, EvidenceFile), append(b, '\n'))
+	return writeFile(filepath.Join(dir, EvidenceFile), b)
 }
 
 var idPattern = regexp.MustCompile(`^run_[0-9A-Za-z_]+$`)
@@ -168,6 +168,9 @@ func (s *Store) Load(id string) (*evidence.Evidence, error) {
 		return nil, err
 	}
 	e, err := readEvidence(filepath.Join(s.RunDir(id), EvidenceFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("no run %s in %s; see trysquare runs", id, s.Dir)
+	}
 	if err != nil {
 		return nil, err
 	}

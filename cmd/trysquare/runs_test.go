@@ -88,3 +88,17 @@ func TestRunsListsSurvivors(t *testing.T) {
 		t.Fatalf("runs: got %q, want it to end with %q", got, "warn  complete  1 survivor")
 	}
 }
+
+func TestReportUnknownRunSaysWhatToDo(t *testing.T) {
+	r := regressionRepo(t)
+	store := filepath.Join(t.TempDir(), "store")
+	var out, errb bytes.Buffer
+	run([]string{"verify", "--no-mutation", "--repo", r.Dir, "--store", store}, &out, &errb)
+	errb.Reset()
+	if code := run([]string{"report", "--store", store, "--repo", r.Dir, "--run", "run_x"}, &out, &errb); code != exitToolError {
+		t.Fatalf("exit %d, want %d", code, exitToolError)
+	}
+	if got := errb.String(); !strings.Contains(got, "no run run_x") || !strings.Contains(got, "trysquare runs") || strings.Contains(got, "no such file") {
+		t.Errorf("stderr %q, want it to name the run and point at trysquare runs", got)
+	}
+}

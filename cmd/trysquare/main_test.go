@@ -42,3 +42,12 @@ func TestVerifyTimeoutHelp(t *testing.T) {
 		t.Fatalf("-timeout help does not say it limits mutation testing:\n%s", errb.String())
 	}
 }
+
+func TestVersionFlag(t *testing.T) {
+	for _, arg := range []string{"--version", "-v"} {
+		var out, errb bytes.Buffer
+		if code := run([]string{arg}, &out, &errb); code != 0 || !strings.HasPrefix(out.String(), "trysquare dev") {
+			t.Errorf("%s: exit %d, stdout %q", arg, code, out.String())
+		}
+	}
+}

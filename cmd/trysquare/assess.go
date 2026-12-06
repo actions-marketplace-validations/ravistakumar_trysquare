@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -49,9 +48,11 @@ func cmdAssess(args []string, stdout, stderr io.Writer) int {
 		return toolError(stderr, err)
 	}
 	if *asJSON {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(e.Risk); err != nil {
+		b, err := evidence.JSON(e.Risk)
+		if err != nil {
+			return toolError(stderr, err)
+		}
+		if _, err := stdout.Write(b); err != nil {
 			return toolError(stderr, err)
 		}
 		return exitOK

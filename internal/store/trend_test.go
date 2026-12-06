@@ -29,6 +29,7 @@ func TestTrend(t *testing.T) {
 		"killedbefore": evidence.Survived, "brandnew": evidence.Survived,
 	})
 	cur.Risk.Level = evidence.LevelMedium
+	cur.Mutation.Complete = true
 	tr := Trend(prev, cur)
 	want := evidence.SurvivorTrend{
 		Fixed:     []string{"fixed", "timeout"},
@@ -65,5 +66,16 @@ func TestTrendAfterRunWithoutMutation(t *testing.T) {
 	tr := Trend(prev, cur)
 	if !tr.PreviousUntested || len(tr.Survivors.New) != 0 {
 		t.Fatalf("got PreviousUntested=%v New=%v, want true and none", tr.PreviousUntested, tr.Survivors.New)
+	}
+}
+
+// A run that stopped early (time or mutant limit) says nothing about the
+// survivors it did not reach: they are unknown, not gone.
+func TestTrendIncompleteRunLeavesMissingSurvivorsUnknown(t *testing.T) {
+	prev := withMutants(map[string]evidence.MutantStatus{"a": evidence.Survived})
+	cur := withMutants(map[string]evidence.MutantStatus{})
+	tr := Trend(prev, cur)
+	if len(tr.Survivors.Gone) != 0 || !reflect.DeepEqual(tr.Survivors.Unknown, []string{"a"}) {
+		t.Errorf("incomplete run: %+v, want a unknown", tr.Survivors)
 	}
 }

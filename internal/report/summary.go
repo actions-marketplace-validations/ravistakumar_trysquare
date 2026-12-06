@@ -33,7 +33,10 @@ type Summary struct {
 	Uncovered     []string                      `json:"uncovered"` // "path:start-end"
 	Trend         *evidence.SurvivorTrend       `json:"trend,omitempty"`
 	Next          string                        `json:"next"`
-	ReportPath    string                        `json:"report_path,omitempty"`
+	// Reused is set when the run was not run again because a stored run
+	// has the same tree, base commit, config and options.
+	Reused     bool   `json:"reused,omitempty"`
+	ReportPath string `json:"report_path,omitempty"`
 }
 
 const (

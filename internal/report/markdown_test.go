@@ -43,7 +43,7 @@ func TestMarkdownHeadings(t *testing.T) {
 		e    *evidence.Evidence
 		want []string
 	}{
-		{warnFull(), []string{"## trysquare: warn, 2 gaps to look at\n", "base 3f2a1c9 (origin/main) → head 9b7e4d2", "+142 −37", "complete in 1m48s", "| Changed lines covered | 41 of 43 |", "survivors 5 → 2", "### Surviving mutants", "`if expiry < now {` → `if expiry <= now {`", "ran 14 tests in package auth; none failed"}},
+		{warnFull(), []string{"## trysquare: warn, 2 places to look first\n", "base 3f2a1c9 (origin/main) → head 9b7e4d2", "+142 −37", "complete in 1m48s", "| Changed lines covered | 41 of 43 |", "survivors 5 → 2", "### Surviving mutants", "`if expiry < now {` → `if expiry <= now {`", "ran 14 tests in package auth; none failed"}},
 		{failRegression(), []string{"## trysquare: fail\n", "1 newly failing", "(dirty)"}},
 		{noBasePass(), []string{"## trysquare: pass\n", "base: none (no commits to compare with)"}},
 	}
@@ -138,14 +138,40 @@ func TestBaseGivenAsSHAIsNotRepeated(t *testing.T) {
 
 // A survivor that was not run again (time limit, --no-mutation) is not shown
 // as fixed: "survivors 1 → 0" alone would read as a fix.
+// A survivor that was not run again is not a fix: the count after it is
+// unknown, or a lower bound.
 func TestTrendSaysWhatWasNotRechecked(t *testing.T) {
+	for _, c := range []struct {
+		before, after int
+		unknown       []string
+		want          string
+	}{
+		{1, 0, []string{"m_1"}, "survivors 1 → unknown (1 not checked again)"},
+		{3, 1, []string{"m_1", "m_2"}, "survivors 3 → 1 or more (2 not checked again)"},
+		{1, 0, nil, "survivors 1 → 0"},
+	} {
+		e := warnFull()
+		e.Trend = &evidence.Trend{
+			SurvivorsBefore: c.before, SurvivorsAfter: c.after, RiskBefore: "high", RiskAfter: "high",
+			Survivors: evidence.SurvivorTrend{Unknown: c.unknown},
+		}
+		got := Markdown(e)
+		want := "| Since previous run | " + c.want + " · risk unchanged |"
+		if !strings.Contains(got, want) {
+			t.Errorf("got:\n%s\nwant a row %q", got, want)
+		}
+	}
+}
+
+func TestTrendWhenThisRunDidNotTestMutants(t *testing.T) {
 	e := warnFull()
+	e.Mutation = nil
 	e.Trend = &evidence.Trend{
-		SurvivorsBefore: 1, SurvivorsAfter: 0, RiskBefore: "high", RiskAfter: "high",
-		Survivors: evidence.SurvivorTrend{Unknown: []string{"m_1"}},
+		SurvivorsBefore: 2, RiskBefore: "high", RiskAfter: "high",
+		Survivors: evidence.SurvivorTrend{Unknown: []string{"m_1", "m_2"}},
 	}
 	got := Markdown(e)
-	want := "| Since previous run | survivors 1 → 0 · 1 not checked again · risk unchanged |"
+	want := "| Since previous run | survivors not compared: this run did not test mutants · risk unchanged |"
 	if !strings.Contains(got, want) {
 		t.Errorf("got:\n%s\nwant a row %q", got, want)
 	}
@@ -158,5 +184,38 @@ func TestTrendAfterRunWithoutMutation(t *testing.T) {
 	want := "| Since previous run | survivors not compared: the previous run did not test mutants · risk unchanged |"
 	if !strings.Contains(got, want) {
 		t.Errorf("got:\n%s\nwant a row %q", got, want)
+	}
+}
+
+// A low-risk reason is shown only when it describes the whole change, so a
+// change to code plus its test is not summed up as "test code".
+func TestLowRiskReasonCoversTheWholeChange(t *testing.T) {
+	for _, c := range []struct {
+		files []string
+		want  string
+	}{
+		{[]string{"pricing.go", "pricing_test.go"}, "| Risk | low |"},
+		{[]string{"pricing_test.go"}, "| Risk | low: test code |"},
+	} {
+		e := warnFull()
+		e.Changes.Files = nil
+		for _, f := range c.files {
+			e.Changes.Files = append(e.Changes.Files, evidence.FileChange{Path: f})
+		}
+		e.Risk.Level = evidence.LevelLow
+		e.Risk.Findings = []evidence.Finding{{Kind: "test-code", Level: evidence.LevelLow, Path: "pricing_test.go", Reason: "test code"}}
+		if got := Markdown(e); !strings.Contains(got, c.want+"\n") {
+			t.Errorf("files %v: want a row %q in:\n%s", c.files, c.want, got)
+		}
+	}
+}
+
+// The heading counts the places listed under "Look here first".
+func TestHeadingCountsPlacesToLook(t *testing.T) {
+	e := warnFull()
+	got := strings.SplitN(Markdown(e), "\n", 2)[0]
+	want := fmt.Sprintf("## trysquare: warn, %d places to look first", len(e.Risk.LookHereFirst))
+	if got != want {
+		t.Errorf("heading %q, want %q", got, want)
 	}
 }

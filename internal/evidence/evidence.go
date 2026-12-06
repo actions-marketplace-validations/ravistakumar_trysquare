@@ -7,6 +7,8 @@
 package evidence
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"sort"
 	"strings"
@@ -15,6 +17,20 @@ import (
 
 // Schema names the version of the evidence.json format.
 const Schema = "trysquare.evidence/v1"
+
+// JSON encodes v the way trysquare writes JSON everywhere: indented, with a
+// final newline, and without escaping <, > and &, so code in mutants and
+// snippets stays readable.
+func JSON(v any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	enc.SetIndent("", "  ")
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return b.Bytes(), nil
+}
 
 // Level is a risk level: low < medium < high < critical.
 type Level string

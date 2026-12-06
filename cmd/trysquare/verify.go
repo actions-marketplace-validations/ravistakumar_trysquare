@@ -1,7 +1,7 @@
 package main
 
 import (
-	"encoding/json"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -41,7 +41,11 @@ func cmdVerify(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "trysquare verify: unexpected argument %q\n", fs.Arg(0))
 		return exitToolError
 	}
+	reused := false
 	o.Progress = func(p pipeline.Progress) {
+		if p.Stage == "reuse" {
+			reused = true
+		}
 		fmt.Fprintf(stderr, "trysquare: %s: %s\n", p.Stage, p.Message)
 	}
 
@@ -61,6 +65,14 @@ func cmdVerify(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		md = []byte(report.Markdown(e))
 	}
+	if reused {
+		// Say so under the heading: the stored report keeps the original
+		// run's header, including how it named the base.
+		note := fmt.Sprintf("reused %s: the tree, base commit, config and options match it, so nothing was run again\n", e.RunID)
+		if i := bytes.IndexByte(md, '\n'); i >= 0 {
+			md = append(append(append([]byte{}, md[:i+1]...), note...), md[i+1:]...)
+		}
+	}
 	if *summaryFile != "" {
 		f, err := os.OpenFile(*summaryFile, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
@@ -77,9 +89,12 @@ func cmdVerify(args []string, stdout, stderr io.Writer) int {
 	if *asJSON {
 		s := report.Summarize(e, 10)
 		s.ReportPath = reportPath
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(s); err != nil {
+		s.Reused = reused
+		b, err := evidence.JSON(s)
+		if err != nil {
+			return toolError(stderr, err)
+		}
+		if _, err := stdout.Write(b); err != nil {
 			return toolError(stderr, err)
 		}
 	} else if _, err := stdout.Write(md); err != nil {

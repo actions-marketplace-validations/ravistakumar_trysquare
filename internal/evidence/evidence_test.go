@@ -64,3 +64,14 @@ func TestEvidenceRoundTrip(t *testing.T) {
 		t.Fatalf("round trip changed the value:\n got %+v\nwant %+v", back, e)
 	}
 }
+
+func TestJSONKeepsCodeReadable(t *testing.T) {
+	b, err := JSON(map[string]string{"change": "if a < b && c > d"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "{\n  \"change\": \"if a < b && c > d\"\n}\n"
+	if string(b) != want {
+		t.Errorf("JSON = %q, want %q", b, want)
+	}
+}

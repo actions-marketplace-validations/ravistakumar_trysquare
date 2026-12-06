@@ -22,7 +22,7 @@ base: none (no commits to compare with) → head working tree (dirty) · 1 file,
 
 <details><summary>Run</summary>
 
-- run run\_20261205T200000Z\_cccc
+- run run_20261205T200000Z_cccc
 - head fingerprint sha256:3333
 - schema trysquare.evidence/v1
 

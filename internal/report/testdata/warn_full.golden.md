@@ -1,4 +1,4 @@
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 3f2a1c9 (origin/main) → head 9b7e4d2 · 6 files, +142 −37 · complete in 1m48s
 
 | Signal | Result |
@@ -24,10 +24,10 @@ base 3f2a1c9 (origin/main) → head 9b7e4d2 · 6 files, +142 −37 · complete i
 ### Surviving mutants
 - auth/session.go:47  `if expiry < now {` → `if expiry <= now {`
   ran 14 tests in package auth; none failed
-  hint: No test tells \< from \<= here. Add a case where expiry equals now.
+  hint: No test tells < from <= here. Add a case where expiry equals now.
 - auth/session.go:52  `return renewed && valid` → `return renewed || valid`
   ran 14 tests in package auth; none failed
-  hint: No test tells \< from \<= here. Add a case where expiry equals now.
+  hint: No test tells < from <= here. Add a case where expiry equals now.
 
 ### What was verified, per file
 | File | Changed lines | Covered | Mutants killed / run |
@@ -38,7 +38,7 @@ base 3f2a1c9 (origin/main) → head 9b7e4d2 · 6 files, +142 −37 · complete i
 <details><summary>Test changes</summary>
 
 - newly skipped: example.com/shop/store TestWALFsync
-- edited: auth/session\_test.go TestRefund (assertions 5 → 3)
+- edited: auth/session_test.go TestRefund (assertions 5 → 3)
 - added: example.com/shop/auth TestExpiry
 - added: example.com/shop/auth TestRenew
 - added: example.com/shop/store TestWALReplay
@@ -49,7 +49,7 @@ base 3f2a1c9 (origin/main) → head 9b7e4d2 · 6 files, +142 −37 · complete i
 <details><summary>What was not checked</summary>
 
 - 1 binary file: docs/logo.png
-- 1 file not mutated: store/wal\_linux.go (excluded by build constraints on this platform)
+- 1 file not mutated: store/wal_linux.go (excluded by build constraints on this platform)
 - 3 mutants not run: over the limit of 40 mutants per run
 - store/wal.go:124-125: not covered by any test
 
@@ -57,7 +57,7 @@ base 3f2a1c9 (origin/main) → head 9b7e4d2 · 6 files, +142 −37 · complete i
 
 <details><summary>Run</summary>
 
-- run run\_20261205T181203Z\_9b7e
+- run run_20261205T181203Z_9b7e
 - head fingerprint sha256:1111
 - schema trysquare.evidence/v1
 
