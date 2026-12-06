@@ -13,6 +13,7 @@ import (
 	"github.com/ravistakumar/trysquare/internal/evidence"
 	"github.com/ravistakumar/trysquare/internal/store"
 	"github.com/ravistakumar/trysquare/internal/testrepo"
+	"github.com/ravistakumar/trysquare/internal/version"
 )
 
 const calcTest = `package calc
@@ -69,6 +70,9 @@ func TestVerifyRegression(t *testing.T) {
 	}
 	if e.RunID == "" || e.Head.Fingerprint == "" || e.Key.BaseSHA != e.Base.SHA || e.Key.Options != "nomut" {
 		t.Errorf("run identity incomplete: id %q key %+v head %+v", e.RunID, e.Key, e.Head)
+	}
+	if e.Tool.Version != version.String() || !strings.HasPrefix(e.Tool.GitVersion, "git version ") {
+		t.Errorf("tool versions not recorded: %+v", e.Tool)
 	}
 	for _, f := range []string{"evidence.json", "report.md", "base-tests.json", "head-tests.json"} {
 		if f != "evidence.json" && e.Files[f] == "" {
