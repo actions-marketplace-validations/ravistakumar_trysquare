@@ -28,7 +28,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: go.mod
+          # The newest stable Go, with its security fixes in the standard
+          # library. go.mod's go line is the oldest Go that builds trysquare,
+          # and the ci workflow tests that one.
+          go-version: stable
+          check-latest: true
           cache: false # release builds never restore a cache another run wrote
 
       - name: Pick the version
