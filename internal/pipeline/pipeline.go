@@ -78,6 +78,13 @@ func Run(ctx context.Context, o Options) (*evidence.Evidence, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Tests run with the snapshot as their working directory, so a relative
+	// store (--store ../runs) must be fixed to where trysquare started.
+	if o.StoreDir != "" {
+		if o.StoreDir, err = filepath.Abs(o.StoreDir); err != nil {
+			return nil, err
+		}
+	}
 	r := &run{o: o, repo: repo, e: &evidence.Evidence{Schema: evidence.Schema, StartedAt: o.Now().UTC()}}
 	if o.RiskOnly {
 		if err := r.prepare(ctx); err != nil {

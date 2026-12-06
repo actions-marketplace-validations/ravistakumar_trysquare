@@ -142,7 +142,7 @@ func storeDir(repo gitx.Repo, o Options) string {
 // .trysquare at the root of the repository.
 func StoreDir(ctx context.Context, o Options) (string, error) {
 	if o.StoreDir != "" {
-		return o.StoreDir, nil
+		return filepath.Abs(o.StoreDir)
 	}
 	if o.RepoDir == "" {
 		o.RepoDir = "."

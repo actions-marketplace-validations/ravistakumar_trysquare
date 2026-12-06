@@ -322,3 +322,19 @@ func TestVerifyBrokenOnBothSidesIsNotAPass(t *testing.T) {
 		t.Fatalf("verdict %+v, want warn with build_broken_both and not_evaluated", e.Verdict)
 	}
 }
+
+// A store given as a relative path (trysquare verify --store ../runs) means
+// relative to where trysquare was started, and tests still run.
+func TestRelativeStoreDirRunsTests(t *testing.T) {
+	r := calcRepo(t)
+	r.Commit(t, "base")
+	r.Write(t, "calc.go", "package calc\n\nfunc Add(a, b int) int { return b + a }\n")
+	t.Chdir(r.Dir)
+	e, err := Run(context.Background(), Options{RepoDir: ".", StoreDir: filepath.Join("..", filepath.Base(r.Dir)+"-store"), NoMutation: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Suite == nil || e.Suite.HeadTests == 0 {
+		t.Fatalf("got no head test results with a relative store; suite %+v, not checked %v", e.Suite, e.NotChecked)
+	}
+}
