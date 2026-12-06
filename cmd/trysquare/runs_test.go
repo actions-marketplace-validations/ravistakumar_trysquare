@@ -53,3 +53,14 @@ func TestReportAndRuns(t *testing.T) {
 		t.Errorf("report accepted --format xml: exit %d", code)
 	}
 }
+
+func TestSurvivorsLabel(t *testing.T) {
+	for _, c := range []struct {
+		n    int
+		want string
+	}{{0, "0 survivors"}, {1, "1 survivor"}, {2, "2 survivors"}} {
+		if got := survivorsLabel(c.n); got != c.want {
+			t.Errorf("survivorsLabel(%d): got %q, want %q", c.n, got, c.want)
+		}
+	}
+}

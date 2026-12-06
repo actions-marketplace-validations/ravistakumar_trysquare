@@ -79,9 +79,17 @@ func cmdRuns(args []string, stdout, stderr io.Writer) int {
 	for _, e := range all {
 		survivors := "-"
 		if e.Mutation != nil {
-			survivors = fmt.Sprintf("%d survivors", e.Mutation.Counts[evidence.Survived])
+			survivors = survivorsLabel(e.Mutation.Counts[evidence.Survived])
 		}
 		fmt.Fprintf(stdout, "%s  %s  %s  %s  %s\n", e.RunID, report.Clean(e.Series), e.Verdict.Result, e.Verdict.Status, survivors)
 	}
 	return exitOK
+}
+
+// survivorsLabel says how many mutants survived, in the singular for one.
+func survivorsLabel(n int) string {
+	if n == 1 {
+		return "1 survivor"
+	}
+	return fmt.Sprintf("%d survivors", n)
 }
