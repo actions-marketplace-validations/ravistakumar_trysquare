@@ -19,5 +19,5 @@ jobs:
       - uses: ravistakumar/trysquare@v0
         with:
           # Advisory by default: the job fails only on newly failing tests or
-          # a broken build. Raise the bar in trysquare.yml (fail_on).
+          # a broken build. Raise the bar in trysquare.yaml (fail_on).
           args: --max-mutants 40

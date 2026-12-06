@@ -1,49 +1,133 @@
 # trysquare in CI (GitHub Actions)
 
-The action runs `trysquare verify` on each pull request, writes the report
-to the job summary, posts it as a sticky comment, and uploads the evidence
-bundle as an artifact.
+The action runs `trysquare verify` on each pull request. It writes the report
+to the job summary, keeps one sticky comment on the pull request up to date,
+uploads the evidence bundle as an artifact, and caches runs so each push is
+compared with the previous one.
+
+## A complete workflow
+
+Save as `.github/workflows/trysquare.yml`:
 
 ```yaml
 name: trysquare
+
 on:
   pull_request:
+
 permissions:
   contents: read
-  pull-requests: write # for the sticky comment
+  pull-requests: write # for the sticky report comment
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
       - uses: ravistakumar/trysquare@v0
+        with:
+          args: --max-mutants 40
 ```
 
-The same file is in `examples/github-workflow.yml`.
+The same file is in [examples/github-workflow.yml](../examples/github-workflow.yml).
+
+> **Before the first release.** `@v0` and the default `version: latest`
+> need a tagged release, and there is none yet. Until then, point at `main`
+> and build from source:
+>
+> ```yaml
+>       - uses: ravistakumar/trysquare@main
+>         with:
+>           version: source
+> ```
+>
+> Without that, the install step stops with a message like: `no trysquare
+> release latest with trysquare_linux_amd64.tar.gz at …; check the version
+> input, or use 'version: source' to build from the action's checkout`.
+
+## What it posts
+
+The action posted this comment on a test pull request in this repository,
+on GitHub's `ubuntu-latest` runner. The change added a small package whose
+test missed a boundary, plus an edit elsewhere:
+
+```markdown
+## trysquare: warn, 2 gaps to look at
+base d9a7798 (d9a77980fef4cf09abdca9fc2bd490835f8e1b2c) → head 36fcb01 · 6 files, +99 −2 · complete in 17s
+
+| Signal | Result |
+|---|---|
+| Risk | low: test code |
+| Tests vs base | 2 added · 0 removed · 0 newly failing · 0 newly skipped |
+| Pre-existing tests edited | 0 |
+| Changed lines covered | 8 of 9 |
+| Mutants on changed lines | 1 killed · 1 survived · 1 not covered |
+
+### Why warn
+- **warn:** 1 surviving mutant on changed lines.
+- **warn:** 1 changed line not covered by any test.
+
+### Look here first
+1. cmd/trysquare/runs.go:82-95: 1 changed line not covered by any test
+2. internal/e2eprobe/probe.go:1-8: 1 surviving mutant
+
+### Surviving mutants
+- internal/e2eprobe/probe.go:7  `return n >= min` → `return n > min`
+  ran 1 test in package e2eprobe; none failed
+  hint: No test tells \>= from \> here. Add a case where the two sides are equal.
+…
+```
+
+That run found two things worth fixing in trysquare itself: the base hash
+was repeated in the header (now printed as `base d9a7798 → head …`), and a
+line in `runs.go` had no test (now it has one).
+
+After a stronger test was pushed, the action edited the same comment
+instead of adding a second one. The cache restored the previous run, so the
+trend row shows the fix:
+
+```markdown
+## trysquare: pass
+base d9a7798 → head 9370226 · 8 files, +148 −3 · complete in 40s
+
+| Signal | Result |
+|---|---|
+| Risk | low: test code |
+| Tests vs base | 4 added · 0 removed · 0 newly failing · 0 newly skipped |
+| Pre-existing tests edited | 0 |
+| Changed lines covered | 12 of 12 |
+| Mutants on changed lines | 4 killed · 0 survived |
+| Since previous run | survivors 1 → 0 · risk unchanged |
+…
+```
 
 ## Inputs
 
 | Input | Default | Meaning |
 |---|---|---|
-| `version` | `latest` | Release to install: `latest`, a tag such as `v0.1.0`, or `source` to build from the action's checkout. The download is checked against the release's `checksums.txt`. |
+| `version` | `latest` | Release to install: `latest`, a tag such as `v0.1.0`, or `source` to build from the action's checkout. A download is checked against the release's `checksums.txt`. |
 | `base` | the pull request's base commit | Commit to compare with. In a shallow checkout the action fetches it. |
-| `args` | none | Extra `trysquare verify` flags, for example `--no-mutation` or `--max-mutants 20`. |
-| `comment` | `true` | Post the report as a sticky comment: the action edits its own earlier comment (a bot comment that starts with `<!-- trysquare -->`) rather than adding one per push. |
+| `args` | none | Extra `trysquare verify` flags, for example `--no-mutation` or `--max-mutants 20`. See [docs/usage.md](usage.md#flags). |
+| `comment` | `true` | Post the report as a sticky comment. The action edits its own earlier comment (a bot comment that starts with `<!-- trysquare -->`) rather than adding one per push. |
 | `fail-on-verdict` | `true` | Fail the job when the verdict is `fail`. |
 
 ## Outputs
 
-`verdict` (pass, warn or fail), `status` (complete, incomplete or stale),
-`run-id` and `report-path`.
+| Output | Meaning |
+|---|---|
+| `verdict` | `pass`, `warn` or `fail`. |
+| `status` | `complete`, `incomplete` or `stale`. |
+| `run-id` | The run's ID in the evidence store. |
+| `report-path` | Path of the markdown report. |
 
 ## What fails the job
 
 By default only newly failing tests and a broken build make the verdict
 `fail`. Survivors, edited tests, uncovered lines and risk are warnings in
-the report until the repository opts in, in `trysquare.yml` at the root:
+the report until the repository opts in, in `trysquare.yaml` at the root:
 
 ```yaml
 version: 1
@@ -54,22 +138,30 @@ fail_on:
   risk: high             # high risk together with a gap above
 ```
 
-The config is read from the base commit, so a pull request cannot relax
-its own checks; a change to `trysquare.yml` is listed in the report.
+The config is read from the base commit, so a pull request cannot relax its
+own checks; a change to `trysquare.yaml` is listed in the report. All keys:
+[docs/config.md](config.md).
 
 ## Runs and trend
 
-The action caches `.trysquare/runs` per branch, so each push is compared
-with the previous one: the report's "Since previous run" row shows
-survivors fixed, persisting and new.
+The action caches `.trysquare/runs` under the key
+`trysquare:<branch>:<workflow run id>` and restores the newest entry for the
+branch, so each push is compared with the previous one. It passes the pull
+request's branch as `--series`, so pull requests do not share a history.
 
-## Pull requests from forks
+## Permissions and forks
 
-GitHub gives fork pull requests a read-only token, so the action skips the
-comment and says so in the job summary. The report and the evidence
-artifact are still produced.
+The workflow needs `contents: read`, plus `pull-requests: write` for the
+comment. GitHub gives pull requests from forks a read-only token, so the
+action skips the comment there and says so in the job summary; the report
+and the evidence artifact are still produced.
 
-## Runners
+## Runners and cost
 
 Linux and macOS runners. The action runs tests in the checkout itself
 (`--in-place`), since a CI checkout is disposable.
+
+Each mutant reruns the tests of its package, so the mutation stage costs
+roughly the number of mutants times the test time of the changed packages.
+The default limit is 40 mutants per run. Lower it with `args: --max-mutants
+20` or `mutation.max_per_run`, or bound the time with `mutation.timeout`.

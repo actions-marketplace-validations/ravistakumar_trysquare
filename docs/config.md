@@ -66,3 +66,64 @@ risk:
       level: high
       reason: "moves money"
 ```
+
+## What it looks like
+
+These are real runs on the demo change from
+[docs/usage.md](usage.md), after the base commit added this config:
+
+```yaml
+version: 1
+fail_on:
+  survivors: true
+```
+
+The surviving mutant now fails the run (exit code 1). The other reasons stay
+warnings:
+
+```text
+$ trysquare verify
+## trysquare: fail, 2 gaps to look at
+base d6e1a82 (main) → head bb74562 · 2 files, +10 −7 · complete in 2s
+…
+### Why fail
+- **warn:** 1 pre-existing test edited.
+- **fail:** 1 surviving mutant on changed lines.
+- **warn:** The change is high risk and has gaps in its tests.
+…
+```
+
+If the change itself relaxes the rule (`survivors: false`), the run still
+uses the base's config and says so:
+
+```text
+$ trysquare verify
+## trysquare: fail, 3 gaps to look at
+base d6e1a82 (main) → head bb74562 (dirty) · 3 files, +11 −8 · complete in 1s
+
+| Signal | Result |
+|---|---|
+| Risk | high: security-sensitive area, changes the verification rules; ignored for this run |
+…
+### Why fail
+- **warn:** 1 pre-existing test edited.
+- **fail:** 1 surviving mutant on changed lines.
+- **warn:** The change is high risk and has gaps in its tests.
+- **warn:** The change edits trysquare.yaml; this run used the base commit's config.
+
+### Look here first
+…
+3. trysquare.yaml:3: changes the verification rules; ignored for this run
+```
+
+A mistyped key stops the run with exit code 2 and names the line:
+
+```text
+$ trysquare verify --no-mutation
+trysquare: snapshot: fingerprinting the head
+trysquare: changes: resolving base
+trysquare: config at base 79705f8dee4a: trysquare.yaml: line 3: unknown key "survivor"
+```
+
+The config is read from the base, so a broken config on the base branch has
+to be fixed there.
