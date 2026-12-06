@@ -4,24 +4,113 @@
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Go 1.25+](https://img.shields.io/badge/go-1.25%2B-00ADD8.svg)](go.mod)
 
-**Coverage tells you a line ran. trysquare tells you whether the tests would
-notice if it were wrong.**
+**Your coding agent says the tests pass. trysquare checks whether those
+tests would notice if the new code were wrong, and whether the agent edited
+them to get there.**
 
-trysquare checks whether a code change, often one written by a coding agent,
-can be trusted, and shows its working. It runs in CI, from the command line,
-or as an MCP server that an agent calls to check and fix its own work before
-it opens a pull request.
+- **What it is:** a command-line tool, MCP server and GitHub Action that
+  checks a code change against its base commit and writes a short report a
+  reviewer can trust. Go repositories first.
+- **The pain it removes:** "tests pass, coverage is up" is weak evidence
+  when the same agent wrote the code and the tests. A line can run without
+  any test checking it, and a failing test can be quietly rewritten.
+- **Why it is different:** it mutates only the lines you changed and reruns
+  your tests, diffs the test suite against the base commit to catch edited,
+  removed or skipped tests, and keeps the evidence. No LLM calls and no
+  network calls, so the same change gets the same answer every time, and an
+  agent can call it in a loop to fix its own work before you see it.
 
-## Why
+## See it
 
-Coding agents write changes faster than people can review them, and the
-usual merge gates were built for human authors. A green test run and a
-coverage percentage are weak evidence when the same agent wrote or edited
-the tests: lines can run without any assertion pinning them down, and a
-failing test can be quietly skipped or rewritten.
+An agent adds a grace period to session expiry. `go test` passes, and the
+changed line is 100% covered. trysquare:
 
-trysquare replaces "tests pass and coverage went up" as the trust signal with
-stronger ones:
+```text
+$ trysquare verify
+## trysquare: warn, 2 gaps to look at
+base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in 2s
+
+| Signal | Result |
+|---|---|
+| Risk | high: security-sensitive area |
+| Tests vs base | 1 added · 0 removed · 0 newly failing · 0 newly skipped |
+| Pre-existing tests edited | 1 (TestValid: 1 assertion fewer) |
+| Changed lines covered | 1 of 1 |
+| Mutants on changed lines | 0 killed · 1 survived |
+
+### Surviving mutants
+- session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
+  ran 2 tests in package session; none failed
+  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+…
+```
+
+Two things a green test run hid: no test checks the expiry boundary any
+more, and the agent removed an assertion from an existing test. After the
+agent adds the boundary case, the same command reports `1 killed · 0
+survived` and `Since previous run: survivors 1 → 0`. This is real output
+from the [demo](examples/demo), which you can run yourself in under a
+minute.
+
+## Quick start
+
+You need Go 1.25 or later and git, on Linux or macOS.
+
+```bash
+git clone https://github.com/ravistakumar/trysquare
+cd trysquare
+make demo                     # the story above, in a temporary repo
+go install ./cmd/trysquare    # installs to $(go env GOPATH)/bin
+```
+
+If `trysquare` is then not found, add Go's bin directory to your `PATH`:
+`export PATH="$PATH:$(go env GOPATH)/bin"`.
+
+Then, in your own Go repository, on a branch or with uncommitted changes:
+
+```bash
+trysquare verify                 # full check, with mutation testing
+trysquare verify --no-mutation   # a quick check in seconds
+trysquare assess                 # risk only; runs nothing
+```
+
+trysquare compares your working tree with the base commit, by default the
+point where your branch left the default branch. Tests and mutants run in a
+snapshot copy, never in your working tree. The evidence is saved under
+`.trysquare/runs/`, which ignores itself in git. Exit code 0 means pass or
+warn, 1 means fail, 2 means trysquare could not do its job.
+
+Every command and flag, with real output: [docs/usage.md](docs/usage.md).
+
+## Let your agent check its own work
+
+```bash
+claude mcp add --transport stdio --scope project trysquare -- trysquare mcp
+```
+
+The agent gets three tools, `verify`, `get_run` and `get_evidence`, and a
+loop: verify, strengthen the tests the report points at, verify again.
+Setup for other clients and a recorded session: [docs/mcp.md](docs/mcp.md).
+
+## Put it in CI
+
+```yaml
+      - uses: ravistakumar/trysquare@main   # @v0 once the first release is tagged
+        with:
+          version: source                    # build from source until then
+```
+
+The action writes the report to the job summary, keeps one sticky comment
+on the pull request up to date, uploads the evidence bundle, and compares
+each push with the previous one. A complete workflow and a real pull request
+comment: [docs/ci.md](docs/ci.md).
+
+By default only newly failing tests and a broken build fail the job.
+Survivors, edited tests, uncovered lines and risk are warnings until a
+repository opts in with `trysquare.yaml`, which is read from the base commit
+so a change cannot relax its own checks: [docs/config.md](docs/config.md).
+
+## What it checks
 
 | Signal | Question it answers |
 |---|---|
@@ -31,146 +120,45 @@ stronger ones:
 | Risk by change type | Where should a human look first? |
 | Evidence bundle | What was checked, what was not, and can it be re-checked? |
 
-It makes no network calls and no LLM calls, so the same change always gets
-the same result. Go is the first supported language.
-
-## Quick start
-
-You need Go 1.25 or later and git, on Linux or macOS.
-
-```bash
-git clone https://github.com/ravistakumar/trysquare
-cd trysquare
-go build -o ~/.local/bin/trysquare ./cmd/trysquare   # or any directory on your PATH
-```
-
-Once the first release is tagged, `go install
-github.com/ravistakumar/trysquare/cmd/trysquare@latest` and the release
-binaries will work too.
-
-Then, in a Go repository with uncommitted or branch changes:
-
-```bash
-trysquare verify
-```
-
-trysquare compares your working tree (committed or not) with the base
-commit: by default the point your branch forked from the default branch
-(`--base` to choose another). Tests and mutants run in a snapshot copy,
-never in your working tree. The evidence bundle goes to
-`.trysquare/runs/<run-id>/`, a directory that ignores itself in git.
-
-Exit codes: 0 for pass or warn, 1 for fail, 2 when trysquare could not do
-its job. A quick check without mutation testing: `trysquare verify
---no-mutation`. Risk only, without running anything: `trysquare assess`.
-
-## What a reviewer sees
-
-From the quick start above, on a small change whose test misses a boundary
-(`if qty >= min` with no test where `qty == min`):
-
-```markdown
-## trysquare: warn, 1 gap to look at
-base 86d9286 (main) → head 86d9286 (dirty) · 2 files, +15 −0 · complete in 2s
-
-| Signal | Result |
-|---|---|
-| Risk | low: test code |
-| Tests vs base | 1 added · 0 removed · 0 newly failing · 0 newly skipped |
-| Pre-existing tests edited | 0 |
-| Changed lines covered | 3 of 3 |
-| Mutants on changed lines | 1 killed · 1 survived |
-
-### Why warn
-- **warn:** 1 surviving mutant on changed lines.
-
-### Surviving mutants
-- discount.go:5  `if qty >= min {` → `if qty > min {`
-  ran 1 test in package shop; none failed
-  hint: No test tells \>= from \> here. Add a case where the two sides are equal.
-```
-
-Add a test case where `qty == min` and run `trysquare verify` again: the
-verdict becomes `pass`, both mutants are killed, and the report adds
-`Since previous run: survivors 1 → 0`.
-
-The full report also lists where to look first, what was verified per file,
-test changes, what was not checked, and the run's fingerprint.
-
-## Use it from a coding agent
-
-```bash
-claude mcp add --transport stdio --scope project trysquare -- trysquare mcp
-```
-
-The server offers `verify`, `get_run` and `get_evidence`. Setup for Codex,
-Gemini CLI and Cursor, and the verify-fix-verify loop: [docs/mcp.md](docs/mcp.md).
-
-## Use it in CI
-
-```yaml
-- uses: ravistakumar/trysquare@v0
-```
-
-The action writes the report to the job summary, posts it as a sticky pull
-request comment and uploads the evidence bundle: [docs/ci.md](docs/ci.md).
-
-By default only newly failing tests and a broken build fail the verdict.
-Survivors, edited tests and risk are warnings until a repository opts in
-with `trysquare.yaml`: [docs/config.md](docs/config.md).
-
-## Architecture
-
-One engine sits behind three front ends: the CLI, the MCP server
-(`trysquare mcp`) and the GitHub Action. A run goes through these stages:
+One engine sits behind the CLI, the MCP server and the GitHub Action:
 
 ```
 resolve base → snapshot → change set → risk → test edits → test-suite diff → mutation → verdict → evidence bundle → trend
 ```
 
-| Part | Where |
-|---|---|
-| Stage runner, progress, cancellation | `internal/pipeline` |
-| Base, snapshots, diff (git) | `internal/gitx` |
-| Go: suites, coverage, mutants, risk rules | `internal/golang`, `internal/golang/mutate`, `internal/golang/testscan` |
-| Comparison, verdict, report (pure functions) | `internal/suitediff`, `internal/verdict`, `internal/report` |
-| Run store and trend | `internal/store` |
-| MCP server (the only package using the MCP SDK) | `internal/mcpserver` |
-
-Details of every stage, the mutation operators, statuses, verdicts and known
-limits: [docs/how-it-works.md](docs/how-it-works.md).
-
-## More
-
-- [How it works](docs/how-it-works.md): stages, mutation operators,
-  statuses, verdicts, and known limits.
-- `trysquare runs` lists stored runs; `trysquare report --run <id>` prints
-  one again (`--format json` for the evidence).
-- `--stryker` also writes `mutation.json` in the Stryker
-  mutation-testing-report format, for its HTML viewer.
+Every stage, the mutation operators, statuses, verdicts and known limits:
+[docs/how-it-works.md](docs/how-it-works.md). When something goes wrong:
+[docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Not in v0.1
 
-- Program-output probes and performance diffs
-- Per-test selection, parallel mutant runs, tests in other packages credited
-  for coverage
-- A 0-100 risk score (levels only)
-- Signed attestations, SARIF, HTML report, check-run annotations
-- TypeScript and Python support, and the adapter interface they will need
-- Remote run store for the hosted service
+- Languages other than Go (TypeScript and Python are next, behind an adapter
+  interface)
 - Windows
+- Per-test selection and parallel mutant runs, so large packages are slow
+- Tests in other packages credited for coverage
+- Program-output probes and performance diffs
+- A numeric risk score (levels only)
+- Signed attestations, SARIF, HTML report, check-run annotations
+- A hosted service
 
 ## Project status
 
-v0.1, not yet released. What has and has not been checked:
+v0.1, not yet released: install from source as above. What has been checked:
 
-- Checked: `go vet`, `go test -race ./...` and the action's script tests on
-  macOS; the quick start above, run as written; every `go.sum` line compared
-  with sum.golang.org.
-- Not yet checked: the GitHub Action on real GitHub runners, the release
-  config (`goreleaser check` and a release build), and registering the MCP
-  server in each listed client. These need the public repository and a first
-  release.
+- `go vet`, `go test -race ./...` and the action's script tests, on macOS
+  and on Linux in CI.
+- The demo and every example in [docs/usage.md](docs/usage.md), run as
+  written; the output shown is what they printed.
+- The GitHub Action on GitHub's `ubuntu-latest` runners, on a test pull
+  request: report, sticky comment edited in place on the second push,
+  evidence artifact, and trend restored from the cache.
+- The MCP server, through a scripted MCP client, and registration with
+  `claude mcp add`.
+
+Not checked yet: a tagged release and its binaries (`version: latest`,
+`@v0`), pull requests from forks on real runners, and the MCP setup in
+Codex, Gemini CLI and Cursor.
 
 ## Contributing
 

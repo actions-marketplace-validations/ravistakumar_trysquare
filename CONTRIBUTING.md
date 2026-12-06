@@ -24,6 +24,9 @@ go test -race ./...
 bash scripts/action_test.sh
 ```
 
+`make test` runs all three, `make build` builds `./trysquare`, and
+`make demo` runs the [demo](examples/demo) end to end.
+
 Tests build throwaway git repositories in temporary directories
 (`internal/testrepo`), so they need no network and touch nothing outside
 them.

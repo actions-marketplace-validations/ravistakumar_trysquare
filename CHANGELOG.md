@@ -23,3 +23,5 @@ First public version, planned as v0.1.0.
   comment up to date, and uploads the evidence bundle.
 - Optional `trysquare.yaml`, read from the base commit.
 - Stryker-format export with `--stryker`.
+- A runnable demo (`make demo`, [examples/demo](examples/demo)) and full
+  usage, CI, MCP, configuration and troubleshooting docs with real output.
