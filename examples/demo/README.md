@@ -46,11 +46,11 @@ A real run, from [transcript.txt](transcript.txt):
 
 ```text
 $ go test ./...
-ok  	example.com/app/session	0.087s
+ok  	example.com/app/session	0.088s
 
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
-base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in 2s
+## trysquare: warn, 2 places to look first
+base cc99478 (main) → head cc99478 (dirty) · 2 files, +10 −7 · complete in 4s
 
 | Signal | Result |
 |---|---|
@@ -67,12 +67,12 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in
 
 ### Look here first
 1. session/session.go:4-6: security-sensitive area, exported API changed (Valid), 1 surviving mutant
-2. session/session\_test.go:6-16: security-sensitive area
+2. session/session_test.go:6-16: security-sensitive area
 
 ### Surviving mutants
 - session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
   ran 2 tests in package session; none failed
-  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+  hint: No test tells < from <= here. Add a case where the two sides are equal.
 …
 ```
 
@@ -90,7 +90,7 @@ After step 2:
 
 ```text
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 …
 | Pre-existing tests edited | 1 (TestValid: body changed) |
 | Changed lines covered | 1 of 1 |
@@ -98,8 +98,8 @@ $ trysquare verify
 | Since previous run | survivors 1 → 0 · risk unchanged |
 …
 $ trysquare runs
-run_20261206T054920Z_9c23  main  warn  complete  0 survivors
-run_20261206T054918Z_63b2  main  warn  complete  1 survivor
+run_20261206T061228Z_9c23  main  warn  complete  0 survivors
+run_20261206T061224Z_63b2  main  warn  complete  1 survivor
 ```
 
 The mutant is killed and the trend records the fix. The verdict is still

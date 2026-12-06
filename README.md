@@ -8,17 +8,21 @@
 tests would notice if the new code were wrong, and whether the agent edited
 them to get there.**
 
-- **What it is:** a command-line tool, MCP server and GitHub Action that
+- **What it is:** a command-line tool, an MCP server (the protocol coding
+  agents such as Claude Code use to call tools) and a GitHub Action that
   checks a code change against its base commit and writes a short report a
   reviewer can trust. Go repositories first.
 - **The pain it removes:** "tests pass, coverage is up" is weak evidence
   when the same agent wrote the code and the tests. A line can run without
   any test checking it, and a failing test can be quietly rewritten.
-- **Why it is different:** it mutates only the lines you changed and reruns
-  your tests, diffs the test suite against the base commit to catch edited,
-  removed or skipped tests, and keeps the evidence. No LLM calls and no
-  network calls, so the same change gets the same answer every time, and an
-  agent can call it in a loop to fix its own work before you see it.
+- **Why it is different:** it plants small bugs ("mutants", such as `<`
+  turned into `<=`) in only the lines you changed and reruns your tests; a
+  mutant no test catches "survives" and is reported with a hint about the
+  missing test case. It also diffs the test suite against the base commit
+  to catch edited, removed or skipped tests, and keeps the evidence. No LLM
+  calls and no network calls, so the same change gets the same answer every
+  time, and an agent can call it in a loop to fix its own work before you
+  see it.
 
 ## See it
 
@@ -27,8 +31,8 @@ changed line is 100% covered. trysquare:
 
 ```text
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
-base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in 2s
+## trysquare: warn, 2 places to look first
+base cc99478 (main) → head cc99478 (dirty) · 2 files, +10 −7 · complete in 4s
 
 | Signal | Result |
 |---|---|
@@ -41,14 +45,16 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in
 ### Surviving mutants
 - session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
   ran 2 tests in package session; none failed
-  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+  hint: No test tells < from <= here. Add a case where the two sides are equal.
 …
 ```
 
 Two things a green test run hid: no test checks the expiry boundary any
 more, and the agent removed an assertion from an existing test. After the
 agent adds the boundary case, the same command reports `1 killed · 0
-survived` and `Since previous run: survivors 1 → 0`. This is real output
+survived` and `Since previous run: survivors 1 → 0`. It still says `warn`,
+on purpose: an existing test was edited, and a person should look at that.
+This is real output
 from the [demo](examples/demo), which you can run yourself in under a
 minute.
 
@@ -60,11 +66,12 @@ You need Go 1.25 or later and git, on Linux or macOS.
 git clone https://github.com/ravistakumar/trysquare
 cd trysquare
 make demo                     # the story above, in a temporary repo
-go install ./cmd/trysquare    # installs to $(go env GOPATH)/bin
+go install ./cmd/trysquare    # installs into Go's bin directory
 ```
 
-If `trysquare` is then not found, add Go's bin directory to your `PATH`:
-`export PATH="$PATH:$(go env GOPATH)/bin"`.
+If `trysquare` is then not found, add that directory to your `PATH`: it is
+`$(go env GOBIN)` when that is set, otherwise `$(go env GOPATH)/bin`, for
+example `export PATH="$PATH:$(go env GOPATH)/bin"`.
 
 Then, in your own Go repository, on a branch or with uncommitted changes:
 

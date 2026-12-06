@@ -83,7 +83,7 @@ warnings:
 
 ```text
 $ trysquare verify
-## trysquare: fail, 2 gaps to look at
+## trysquare: fail, 2 places to look first
 base d6e1a82 (main) → head bb74562 · 2 files, +10 −7 · complete in 2s
 …
 ### Why fail
@@ -98,7 +98,7 @@ uses the base's config and says so:
 
 ```text
 $ trysquare verify
-## trysquare: fail, 3 gaps to look at
+## trysquare: fail, 3 places to look first
 base d6e1a82 (main) → head bb74562 (dirty) · 3 files, +11 −8 · complete in 1s
 
 | Signal | Result |

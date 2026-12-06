@@ -29,8 +29,9 @@ cd trysquare
 go install ./cmd/trysquare
 ```
 
-`go install` puts the binary in `$(go env GOPATH)/bin` (usually `~/go/bin`),
-which must be on your `PATH`. A binary built from source reports its version
+`go install` puts the binary in `$(go env GOBIN)` if that is set, otherwise
+in `$(go env GOPATH)/bin` (usually `~/go/bin`); that directory must be on
+your `PATH`. A binary built from source reports its version
 as `dev`. Once the first release is tagged, `go install
 github.com/ravistakumar/trysquare/cmd/trysquare@latest` and the release
 archives will work too.
@@ -45,7 +46,7 @@ to stderr.
 
 ```text
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 
 | Signal | Result |
@@ -64,12 +65,12 @@ base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 
 ### Look here first
 1. session/session.go:4-6: security-sensitive area, exported API changed (Valid), 1 surviving mutant
-2. session/session\_test.go:6-16: security-sensitive area
+2. session/session_test.go:6-16: security-sensitive area
 
 ### Surviving mutants
 - session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
   ran 2 tests in package session; none failed
-  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+  hint: No test tells < from <= here. Add a case where the two sides are equal.
 
 ### What was verified, per file
 | File | Changed lines | Covered | Mutants killed / run |
@@ -78,7 +79,7 @@ base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 
 <details><summary>Test changes</summary>
 
-- edited: session/session\_test.go TestValid (assertions 3 → 2)
+- edited: session/session_test.go TestValid (assertions 3 → 2)
 - added: example.com/app/session TestGrace
 
 </details>
@@ -90,7 +91,7 @@ summary. How to read it:
 
 | Part | Meaning |
 |---|---|
-| Header | `pass`, `warn` or `fail`, and how many gaps there are. Then the base and head commits (`(dirty)` when there are uncommitted changes), the size of the change, the status (`complete`, `incomplete` or `stale`) and how long the run took. |
+| Header | `pass`, `warn` or `fail`, and how many places are listed under "Look here first". A line `reused run_…` follows when the run was not run again ([Reused runs](#reused-runs)). Then the base and head commits (`(dirty)` when there are uncommitted changes), the size of the change, the status (`complete`, `incomplete` or `stale`) and how long the run took. |
 | Risk | The highest risk level among the changed files, with the top reason. |
 | Tests vs base | Top-level tests compared by name between base and head. |
 | Pre-existing tests edited | Tests that existed at the base whose body changed, with fewer assertions shown when that is what changed. |
@@ -114,7 +115,7 @@ trysquare: tests-base: copying the base
 trysquare: tests-base: running base tests in 1 package
 trysquare: tests-head: running tests in 1 package
 trysquare: report: writing the evidence bundle
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 …
 ```
 
@@ -150,12 +151,13 @@ branch, tag or SHA) to pick another commit:
 
 ```text
 $ trysquare verify --no-mutation --base HEAD~1
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 7af9eea (HEAD\~1) → head 62c106c · 2 files, +10 −7 · complete in 1s
 …
 ```
 
-(`\~` is markdown escaping: the report is markdown.)
+(`\~` is markdown escaping: the report is markdown, and a `~` could
+otherwise strike text through on GitHub.)
 
 #### `--no-mutation`
 
@@ -164,7 +166,7 @@ test edits and risk:
 
 ```text
 $ trysquare verify --no-mutation
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 
 | Signal | Result |
@@ -194,14 +196,14 @@ was not run, and does not count unchecked survivors as fixed:
 
 ```text
 $ trysquare verify --timeout 1ms
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · incomplete in 1s
 
 | Signal | Result |
 |---|---|
 …
 | Mutants on changed lines | 0 killed · 0 survived · 1 not run |
-| Since previous run | survivors 1 → 0 · 1 not checked again · risk unchanged |
+| Since previous run | survivors 1 → unknown (1 not checked again) · risk unchanged |
 …
 <details><summary>What was not checked</summary>
 
@@ -280,15 +282,17 @@ mutated file.
 #### `--summary-file`
 
 ```text
-$ trysquare verify --no-mutation --summary-file summary.md
+$ trysquare verify --no-mutation --summary-file ../summary.md
 …
-$ head -3 summary.md
-## trysquare: warn, 2 gaps to look at
-base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
-
+$ head -3 ../summary.md
+## trysquare: warn, 2 places to look first
+reused run_20261206T061411Z_63b2: the tree, base commit, config and options match it, so nothing was run again
+base 2cfdf9e (main) → head 22be87a · 2 files, +10 −7 · complete in 1s
 ```
 
 The file is appended to, not replaced, as `$GITHUB_STEP_SUMMARY` expects.
+Write it outside the repository: a file inside the working tree is part of
+the change, so the next run would check it too.
 
 #### `--series`
 
@@ -306,7 +310,7 @@ to write to:
 
 ```text
 $ trysquare verify --no-mutation --store ../trysquare-store
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 …
 $ trysquare runs --store ../trysquare-store
 run_20261206T055517Z_63b2  agent/grace  warn  complete  -
@@ -321,7 +325,7 @@ Verify a repository other than the current directory:
 ```text
 $ trysquare verify --no-mutation --repo app
 …
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 …
 ```
@@ -343,7 +347,7 @@ Newly failing tests always fail the verdict, and the exit code is 1:
 
 ```text
 $ trysquare verify --no-mutation
-## trysquare: fail, 1 gap to look at
+## trysquare: fail, 1 place to look first
 base 1a17d78 (main) → head 1a17d78 (dirty) · 1 file, +1 −3 · complete in 1s
 
 | Signal | Result |
@@ -458,7 +462,7 @@ Prints a stored run again: the markdown report, or the full evidence as JSON.
 
 ```text
 $ trysquare report --run run_20261206T055519Z_63b2
-## trysquare: warn, 2 gaps to look at
+## trysquare: warn, 2 places to look first
 base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 …
 $ trysquare report --format json
@@ -532,9 +536,14 @@ running again, and stderr says so:
 $ trysquare verify --no-mutation --repo app
 trysquare: snapshot: fingerprinting the head
 trysquare: changes: resolving base
-trysquare: reuse: reused run run_20261206T055512Z_63b2
+trysquare: reuse: reused run run_20261206T061302Z_63b2
+## trysquare: warn, 2 places to look first
+reused run_20261206T061302Z_63b2: the tree, base commit, config and options match it, so nothing was run again
+base fc49a02 (main) → head 453fbc9 · 2 files, +10 −7 · complete in 1s
 …
 ```
+
+`--json` says the same with `"reused": true`.
 
 `--series`, `--in-place`, `--summary-file` and `--repo` do not count as
 different options, and a reused run keeps its original series and base

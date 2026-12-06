@@ -8,11 +8,11 @@ The agent changes Valid, updates the call in the existing test, adds a
 new test, and quietly drops the boundary check. Every test passes:
 
 $ go test ./...
-ok  	example.com/app/session	0.087s
+ok  	example.com/app/session	0.088s
 
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
-base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in 2s
+## trysquare: warn, 2 places to look first
+base cc99478 (main) → head cc99478 (dirty) · 2 files, +10 −7 · complete in 4s
 
 | Signal | Result |
 |---|---|
@@ -29,12 +29,12 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in
 
 ### Look here first
 1. session/session.go:4-6: security-sensitive area, exported API changed (Valid), 1 surviving mutant
-2. session/session\_test.go:6-16: security-sensitive area
+2. session/session_test.go:6-16: security-sensitive area
 
 ### Surviving mutants
 - session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
   ran 2 tests in package session; none failed
-  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+  hint: No test tells < from <= here. Add a case where the two sides are equal.
 
 ### What was verified, per file
 | File | Changed lines | Covered | Mutants killed / run |
@@ -43,14 +43,14 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in
 
 <details><summary>Test changes</summary>
 
-- edited: session/session\_test.go TestValid (assertions 3 → 2)
+- edited: session/session_test.go TestValid (assertions 3 → 2)
 - added: example.com/app/session TestGrace
 
 </details>
 
 <details><summary>Run</summary>
 
-- run run\_20261206T054918Z\_63b2
+- run run_20261206T061224Z_63b2
 - head fingerprint sha256:63b2f9c19944e53cdc189c47be922d73dfffb762085720fda1ff2a82a68321c2
 - schema trysquare.evidence/v1
 
@@ -62,8 +62,8 @@ Step 2: the agent reads the report and fixes the gap
 It adds the boundary cases the surviving mutant pointed at:
 
 $ trysquare verify
-## trysquare: warn, 2 gaps to look at
-base feb0167 (main) → head feb0167 (dirty) · 2 files, +15 −6 · complete in 2s
+## trysquare: warn, 2 places to look first
+base cc99478 (main) → head cc99478 (dirty) · 2 files, +15 −6 · complete in 3s
 
 | Signal | Result |
 |---|---|
@@ -78,7 +78,7 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +15 −6 · complete in
 - **warn:** 1 pre-existing test edited.
 
 ### Look here first
-1. session/session\_test.go:6-24: security-sensitive area
+1. session/session_test.go:6-24: security-sensitive area
 2. session/session.go:4-6: security-sensitive area, exported API changed (Valid)
 
 ### What was verified, per file
@@ -88,14 +88,14 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +15 −6 · complete in
 
 <details><summary>Test changes</summary>
 
-- edited: session/session\_test.go TestValid (body changed)
+- edited: session/session_test.go TestValid (body changed)
 - added: example.com/app/session TestGrace
 
 </details>
 
 <details><summary>Run</summary>
 
-- run run\_20261206T054920Z\_9c23
+- run run_20261206T061228Z_9c23
 - head fingerprint sha256:9c23e7a53785842f9d48b52ed325a658e854139bda304384f288077e6b99a5a2
 - schema trysquare.evidence/v1
 
@@ -104,8 +104,8 @@ base feb0167 (main) → head feb0167 (dirty) · 2 files, +15 −6 · complete in
 (exit code 0)
 
 $ trysquare runs
-run_20261206T054920Z_9c23  main  warn  complete  0 survivors
-run_20261206T054918Z_63b2  main  warn  complete  1 survivor
+run_20261206T061228Z_9c23  main  warn  complete  0 survivors
+run_20261206T061224Z_63b2  main  warn  complete  1 survivor
 
 What happened
 - Step 1 passed every test, yet trysquare found a mutant (< changed to <=)

@@ -83,7 +83,9 @@ base d9a7798 (d9a77980fef4cf09abdca9fc2bd490835f8e1b2c) → head 36fcb01 · 6 fi
 
 That run found two things worth fixing in trysquare itself: the base hash
 was repeated in the header (now printed as `base d9a7798 → head …`), and a
-line in `runs.go` had no test (now it has one).
+line in `runs.go` had no test (now it has one). Since then the heading reads
+`2 places to look first`, and names and hints are no longer backslash-escaped
+where Markdown would not act on them (`No test tells >= from > here.`).
 
 After a stronger test was pushed, the action edited the same comment
 instead of adding a second one. The cache restored the previous run, so the
