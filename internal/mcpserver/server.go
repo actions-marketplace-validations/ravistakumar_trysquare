@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"time"
 
@@ -221,17 +220,17 @@ func (s *server) getEvidence(ctx context.Context, req *mcp.CallToolRequest, in G
 		return nil, EvidenceOutput{}, fmt.Errorf("run %s is %s; call get_run until it finishes", id, st.Status)
 	}
 	e := st.Evidence
-	runDir := (&store.Store{Dir: dir}).RunDir(e.RunID)
+	st2 := &store.Store{Dir: dir}
 	var content string
 	if in.Format == "json" {
-		b, err := os.ReadFile(filepath.Join(runDir, store.EvidenceFile))
+		b, err := st2.ReadRunFile(e.RunID, store.EvidenceFile)
 		if err != nil {
 			if b, err = evidence.JSON(e); err != nil {
 				return nil, EvidenceOutput{}, err
 			}
 		}
 		content = string(b)
-	} else if b, err := os.ReadFile(filepath.Join(runDir, "report.md")); err == nil {
+	} else if b, err := st2.ReadRunFile(e.RunID, "report.md"); err == nil {
 		content = string(b)
 	} else {
 		content = report.Markdown(e)

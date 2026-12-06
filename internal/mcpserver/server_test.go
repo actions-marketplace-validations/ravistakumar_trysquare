@@ -3,6 +3,7 @@ package mcpserver
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -145,5 +146,33 @@ func TestRelativeRepoIsAToolError(t *testing.T) {
 		if !res.IsError {
 			t.Errorf("verify accepted repo %q", repo)
 		}
+	}
+}
+
+// A run directory planted in the repository cannot make get_evidence return
+// another file through a symlink.
+func TestGetEvidenceDoesNotFollowSymlinks(t *testing.T) {
+	cs := connect(t, survivorRun(0))
+	repo := gitRepo(t)
+	id := "run_20261205T181203Z_9b7e"
+	runDir := filepath.Join(repo, ".trysquare", "runs", id)
+	if err := os.MkdirAll(runDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	e := evidence.Evidence{Schema: evidence.Schema, RunID: id, Verdict: evidence.Verdict{Result: evidence.ResultPass, Status: evidence.StatusComplete}}
+	b, _ := evidence.JSON(e)
+	if err := os.WriteFile(filepath.Join(runDir, "evidence.json"), b, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	secret := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(secret, []byte("SECRET-TOKEN"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, filepath.Join(runDir, "report.md")); err != nil {
+		t.Fatal(err)
+	}
+	res, out := call(t, cs, "get_evidence", map[string]any{"repo": repo, "run_id": id})
+	if s, _ := out["content"].(string); strings.Contains(s, "SECRET-TOKEN") {
+		t.Fatalf("get_evidence returned the symlink target: %v", res.Content)
 	}
 }

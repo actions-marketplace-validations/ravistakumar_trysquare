@@ -19,8 +19,12 @@ fi
 if [[ -n "${SERIES:-}" ]]; then
 	args+=(--series "$SERIES")
 fi
-# shellcheck disable=SC2206 # ARGS is a list of flags, split on purpose.
+# ARGS is a list of flags, split on spaces on purpose; globbing is off so a
+# "*" or "[x]" in it reaches trysquare as written.
+set -f
+# shellcheck disable=SC2206
 extra=(${ARGS:-})
+set +f
 
 json=$(mktemp "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/trysquare-summary.XXXXXX")
 trap 'rm -f "$json"' EXIT

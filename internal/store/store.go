@@ -8,12 +8,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/ravistakumar/trysquare/internal/evidence"
@@ -26,7 +28,12 @@ type Store struct{ Dir string }
 const EvidenceFile = "evidence.json"
 
 // Open creates the store directory if needed and makes it ignore itself.
+// It refuses a store that is, or holds, a symlink where trysquare keeps
+// its own data, so a planted link cannot send writes or reads elsewhere.
 func Open(dir string) (*Store, error) {
+	if err := CheckLinks(dir); err != nil {
+		return nil, err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
@@ -37,6 +44,49 @@ func Open(dir string) (*Store, error) {
 		}
 	}
 	return &Store{Dir: dir}, nil
+}
+
+// CheckLinks reports an error if dir, or one of the entries trysquare
+// keeps in it, is a symlink.
+func CheckLinks(dir string) error {
+	for _, p := range []string{dir, filepath.Join(dir, "runs"), filepath.Join(dir, "snapshots"), filepath.Join(dir, "cache"), filepath.Join(dir, "lock"), filepath.Join(dir, ".gitignore")} {
+		if fi, err := os.Lstat(p); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("run store %s: %s is a symlink; trysquare will not use it (remove it, or pass --store)", dir, p)
+		}
+	}
+	return nil
+}
+
+// ReadRunFile reads a file of a stored run. It reads only a regular file
+// in a real run directory, never through a symlink.
+func (s *Store) ReadRunFile(id, name string) ([]byte, error) {
+	if err := validID(id); err != nil {
+		return nil, err
+	}
+	if name != filepath.Base(name) || name == "." || name == ".." {
+		return nil, fmt.Errorf("invalid run file name %q", name)
+	}
+	if err := CheckLinks(s.Dir); err != nil {
+		return nil, err
+	}
+	for _, p := range []string{s.RunDir(id), filepath.Join(s.RunDir(id), name)} {
+		fi, err := os.Lstat(p)
+		if err != nil {
+			return nil, err
+		}
+		if fi.Mode()&os.ModeSymlink != 0 {
+			return nil, fmt.Errorf("run %s: %s is a symlink; trysquare will not read it", id, p)
+		}
+	}
+	f, err := os.OpenFile(filepath.Join(s.RunDir(id), name), os.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	if fi, err := f.Stat(); err != nil || !fi.Mode().IsRegular() {
+		return nil, fmt.Errorf("run %s: %s is not a regular file", id, name)
+	}
+	return io.ReadAll(f)
 }
 
 // NewRunID names a run by its start time and head fingerprint, e.g.
@@ -167,7 +217,7 @@ func (s *Store) Load(id string) (*evidence.Evidence, error) {
 	if err := validID(id); err != nil {
 		return nil, err
 	}
-	e, err := readEvidence(filepath.Join(s.RunDir(id), EvidenceFile))
+	e, err := s.readEvidence(id)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, fmt.Errorf("no run %s in %s; see trysquare runs", id, s.Dir)
 	}
@@ -180,14 +230,14 @@ func (s *Store) Load(id string) (*evidence.Evidence, error) {
 	return e, nil
 }
 
-func readEvidence(path string) (*evidence.Evidence, error) {
-	b, err := os.ReadFile(path)
+func (s *Store) readEvidence(id string) (*evidence.Evidence, error) {
+	b, err := s.ReadRunFile(id, EvidenceFile)
 	if err != nil {
 		return nil, err
 	}
 	var e evidence.Evidence
 	if err := json.Unmarshal(b, &e); err != nil {
-		return nil, fmt.Errorf("%s: %w", path, err)
+		return nil, fmt.Errorf("run %s: %s: %w", id, EvidenceFile, err)
 	}
 	return &e, nil
 }
@@ -208,7 +258,7 @@ func (s *Store) List() ([]*evidence.Evidence, error) {
 		if !ent.IsDir() || validID(ent.Name()) != nil {
 			continue
 		}
-		e, err := readEvidence(filepath.Join(s.RunDir(ent.Name()), EvidenceFile))
+		e, err := s.readEvidence(ent.Name())
 		if err != nil || e.RunID != ent.Name() {
 			continue // unreadable, or its content names another run
 		}

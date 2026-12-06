@@ -94,7 +94,11 @@ func Run(ctx context.Context, o Options) (*evidence.Evidence, error) {
 		// The store is opened (so it ignores itself) and locked before the
 		// change set is read, and the tree must not change while it is read:
 		// a run that waited for the lock must not describe an older tree.
-		st, err := store.Open(storeDir(repo, o))
+		dir, err := storeDir(ctx, repo, o)
+		if err != nil {
+			return nil, err
+		}
+		st, err := store.Open(dir)
 		if err != nil {
 			return nil, err
 		}
@@ -196,7 +200,7 @@ func (r *run) prepare(ctx context.Context) error {
 // store inside the repository whose .gitignore is missing (a CI cache
 // restores runs/ without it).
 func dropStore(cs evidence.ChangeSet, repo gitx.Repo, o Options) evidence.ChangeSet {
-	rel, err := filepath.Rel(repo.Root, storeDir(repo, o))
+	rel, err := filepath.Rel(repo.Root, storePath(repo, o))
 	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
 		return cs
 	}

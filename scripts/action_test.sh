@@ -54,6 +54,13 @@ for sh in bash /bin/bash; do
 	rm -rf "$repo/.trysquare"
 done
 
+# Extra flags are split on spaces but never glob-expanded: with a file
+# named globx.store present, "glob[x].store" must stay as written.
+mkdir -p "$tmp/globx.store"
+run_case glob COMMENT=false IS_FORK=false ARGS="--no-mutation --store $tmp/glob[x].store"
+[[ -d "$tmp/glob[x].store/runs" ]] || fail "glob: ARGS was glob-expanded (no runs in the literal glob[x].store)"
+rm -rf "$repo/.trysquare"
+
 # The series comes from the branch, not from git: pull request checkouts are
 # detached, and every pull request would otherwise share one series.
 run_case series COMMENT=false IS_FORK=false SERIES=feat/x

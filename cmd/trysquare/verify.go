@@ -61,7 +61,7 @@ func cmdVerify(args []string, stdout, stderr io.Writer) int {
 		return toolError(stderr, err)
 	}
 	reportPath := filepath.Join((&store.Store{Dir: dir}).RunDir(e.RunID), "report.md")
-	md, err := os.ReadFile(reportPath)
+	md, err := (&store.Store{Dir: dir}).ReadRunFile(e.RunID, "report.md")
 	if err != nil {
 		md = []byte(report.Markdown(e))
 	}

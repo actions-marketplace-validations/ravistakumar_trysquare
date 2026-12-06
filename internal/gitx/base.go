@@ -22,6 +22,9 @@ func ResolveBase(ctx context.Context, r Repo, flag string) (evidence.Base, error
 		if c.value == "" {
 			continue
 		}
+		if strings.HasPrefix(c.value, "-") {
+			return evidence.Base{}, fmt.Errorf("base %q must not start with \"-\"", c.value)
+		}
 		sha, ok, err := r.resolveCommit(ctx, c.value)
 		if err != nil {
 			return evidence.Base{}, err

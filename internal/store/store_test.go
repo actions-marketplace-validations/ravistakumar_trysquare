@@ -281,3 +281,55 @@ func TestFreeRunIDStopsOnErrors(t *testing.T) {
 		t.Fatal("FreeRunID loops on an unreadable store")
 	}
 }
+
+func TestOpenRefusesSymlinks(t *testing.T) {
+	for _, sub := range []string{"", "runs", "snapshots", "cache", "lock"} {
+		root := t.TempDir()
+		dir := filepath.Join(root, ".trysquare")
+		outside := t.TempDir()
+		link := filepath.Join(dir, sub)
+		if sub == "" {
+			link = dir
+		} else if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(outside, link); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Open(dir); err == nil {
+			t.Errorf("Open accepted a symlinked %q", sub)
+		}
+	}
+}
+
+// Run files are read only when they are regular files in a real run
+// directory, so a planted symlink cannot make trysquare print another file.
+func TestReadRunFileRefusesSymlinks(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), ".trysquare"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := "run_20261205T181203Z_9b7e"
+	if err := os.MkdirAll(s.RunDir(id), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	secret := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(secret, []byte("token"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, filepath.Join(s.RunDir(id), "report.md")); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := s.ReadRunFile(id, "report.md"); err == nil {
+		t.Fatalf("read %q through a symlink", b)
+	}
+	if err := os.WriteFile(filepath.Join(s.RunDir(id), "ok.md"), []byte("ok"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := s.ReadRunFile(id, "ok.md"); err != nil || string(b) != "ok" {
+		t.Fatalf("ReadRunFile(ok.md) = %q, %v", b, err)
+	}
+	if _, err := s.ReadRunFile("../x", "ok.md"); err == nil {
+		t.Fatal("accepted a bad run id")
+	}
+}

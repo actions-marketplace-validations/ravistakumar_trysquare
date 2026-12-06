@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -100,5 +101,32 @@ func TestReportUnknownRunSaysWhatToDo(t *testing.T) {
 	}
 	if got := errb.String(); !strings.Contains(got, "no run run_x") || !strings.Contains(got, "trysquare runs") || strings.Contains(got, "no such file") {
 		t.Errorf("stderr %q, want it to name the run and point at trysquare runs", got)
+	}
+}
+
+func TestReportDoesNotFollowSymlinks(t *testing.T) {
+	r := regressionRepo(t)
+	store := filepath.Join(t.TempDir(), "store")
+	var out, errb bytes.Buffer
+	run([]string{"verify", "--no-mutation", "--repo", r.Dir, "--store", store}, &out, &errb)
+	entries, _ := os.ReadDir(filepath.Join(store, "runs"))
+	if len(entries) != 1 {
+		t.Fatalf("runs: %v", entries)
+	}
+	report := filepath.Join(store, "runs", entries[0].Name(), "report.md")
+	secret := filepath.Join(t.TempDir(), "secret")
+	if err := os.WriteFile(secret, []byte("SECRET-TOKEN"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(report); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(secret, report); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	run([]string{"report", "--repo", r.Dir, "--store", store}, &out, &errb)
+	if strings.Contains(out.String(), "SECRET-TOKEN") {
+		t.Fatalf("report printed the symlink target:\n%s", out.String())
 	}
 }

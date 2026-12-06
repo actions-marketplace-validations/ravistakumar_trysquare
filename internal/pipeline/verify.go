@@ -131,18 +131,52 @@ func (r *run) stryker(headDir string) error {
 	return nil
 }
 
-func storeDir(repo gitx.Repo, o Options) string {
+func storePath(repo gitx.Repo, o Options) string {
 	if o.StoreDir != "" {
 		return o.StoreDir
 	}
 	return filepath.Join(repo.Root, ".trysquare")
 }
 
+// storeDir is storePath, once trustStore accepts it.
+func storeDir(ctx context.Context, repo gitx.Repo, o Options) (string, error) {
+	dir := storePath(repo, o)
+	if err := trustStore(ctx, repo, dir); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
+// trustStore refuses a run store that the repository itself supplies: one
+// with files tracked by git (planted base results or runs would be
+// trusted) or with symlinks where trysquare keeps its data.
+func trustStore(ctx context.Context, repo gitx.Repo, dir string) error {
+	if err := store.CheckLinks(dir); err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(repo.Root, dir)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return nil // outside the repository
+	}
+	out, err := repo.Git(ctx, "ls-files", "-z", "--", rel)
+	if err != nil {
+		return err
+	}
+	if len(out) > 0 {
+		return fmt.Errorf("the repository tracks files under %s; trysquare will not trust a run store that comes from the code it checks (remove them from git, or pass --store)", rel)
+	}
+	return nil
+}
+
 // StoreDir is the run store a run with these options uses: o.StoreDir, or
 // .trysquare at the root of the repository.
 func StoreDir(ctx context.Context, o Options) (string, error) {
 	if o.StoreDir != "" {
-		return filepath.Abs(o.StoreDir)
+		abs, err := filepath.Abs(o.StoreDir)
+		if err != nil {
+			return "", err
+		}
+		o.StoreDir = abs
 	}
 	if o.RepoDir == "" {
 		o.RepoDir = "."
@@ -151,7 +185,7 @@ func StoreDir(ctx context.Context, o Options) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return storeDir(repo, o), nil
+	return storeDir(ctx, repo, o)
 }
 
 // optionsKey names the options that change a run's result, so a stored

@@ -139,3 +139,16 @@ func TestOpenFromSubdirAndSeries(t *testing.T) {
 		t.Fatal("HeadCommit reported a commit in a repo with none")
 	}
 }
+
+// A base that looks like an option is refused before it reaches git.
+func TestResolveBaseRefusesOptionLikeValues(t *testing.T) {
+	r := testrepo.New(t)
+	r.Write(t, "a.txt", "a\n")
+	r.Commit(t, "base")
+	for _, b := range []string{"--output=/tmp/x", "-q"} {
+		_, err := ResolveBase(context.Background(), open(t, r), b)
+		if err == nil || !strings.Contains(err.Error(), "must not start with") {
+			t.Errorf("ResolveBase(%q) = %v, want a refusal", b, err)
+		}
+	}
+}

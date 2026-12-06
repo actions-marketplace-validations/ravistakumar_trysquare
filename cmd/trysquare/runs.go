@@ -3,8 +3,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"os"
-	"path/filepath"
 
 	"github.com/ravistakumar/trysquare/internal/evidence"
 	"github.com/ravistakumar/trysquare/internal/pipeline"
@@ -48,7 +46,7 @@ func cmdReport(args []string, stdout, stderr io.Writer) int {
 	if *format == "json" {
 		name = store.EvidenceFile
 	}
-	b, err := os.ReadFile(filepath.Join(st.RunDir(e.RunID), name))
+	b, err := st.ReadRunFile(e.RunID, name)
 	if err != nil && *format == "markdown" {
 		b, err = []byte(report.Markdown(e)), nil
 	}
