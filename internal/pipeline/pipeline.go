@@ -163,7 +163,7 @@ func (r *run) prepare(ctx context.Context) error {
 	if e.Series == "" {
 		e.Series = r.repo.Series(ctx)
 	}
-	e.Tool = evidence.ToolInfo{Version: version.Version, GitVersion: r.repo.GitVersion(ctx)}
+	e.Tool = evidence.ToolInfo{Version: version.String(), GitVersion: r.repo.GitVersion(ctx)}
 
 	r.o.Progress(Progress{Stage: "changes", Message: "resolving base"})
 	base, err := gitx.ResolveBase(ctx, r.repo, r.o.Base)

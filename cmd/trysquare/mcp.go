@@ -25,7 +25,7 @@ func cmdMCP(args []string, stderr io.Writer) int {
 	}
 	ctx, cancel := signalContext()
 	defer cancel()
-	srv := mcpserver.New(version.Version, mcpserver.NewManager(ctx, pipeline.Run))
+	srv := mcpserver.New(version.String(), mcpserver.NewManager(ctx, pipeline.Run))
 	if err := srv.Run(ctx, &mcp.StdioTransport{}); err != nil && ctx.Err() == nil {
 		return toolError(stderr, err)
 	}
