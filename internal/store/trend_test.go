@@ -56,3 +56,14 @@ func TestTrendNeverFixedWithoutMutation(t *testing.T) {
 		t.Errorf("no mutation now: %+v", tr.Survivors)
 	}
 }
+
+// After a run without mutation testing, survivors cannot be compared: none
+// is "new", and the trend says the previous run did not test mutants.
+func TestTrendAfterRunWithoutMutation(t *testing.T) {
+	prev := &evidence.Evidence{RunID: "run_prev"}
+	cur := withMutants(map[string]evidence.MutantStatus{"m1": evidence.Survived})
+	tr := Trend(prev, cur)
+	if !tr.PreviousUntested || len(tr.Survivors.New) != 0 {
+		t.Fatalf("got PreviousUntested=%v New=%v, want true and none", tr.PreviousUntested, tr.Survivors.New)
+	}
+}

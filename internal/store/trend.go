@@ -17,6 +17,7 @@ func Trend(prev, cur *evidence.Evidence) *evidence.Trend {
 		},
 		RiskBefore: prev.Risk.Level, RiskAfter: cur.Risk.Level,
 		EditsBefore: len(prev.TestEdits), EditsAfter: len(cur.TestEdits),
+		PreviousUntested: prev.Mutation == nil,
 	}
 	t.ChangedBefore, t.CoveredBefore = coverage(prev)
 	t.ChangedAfter, t.CoveredAfter = coverage(cur)
@@ -46,7 +47,7 @@ func Trend(prev, cur *evidence.Evidence) *evidence.Trend {
 			continue
 		}
 		t.SurvivorsAfter++
-		if before[id] != evidence.Survived {
+		if !t.PreviousUntested && before[id] != evidence.Survived {
 			t.Survivors.New = append(t.Survivors.New, id)
 		}
 	}

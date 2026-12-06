@@ -86,7 +86,9 @@ func signals(b *strings.Builder, e *evidence.Evidence) {
 			risk = fmt.Sprintf("risk %s → %s", t.RiskBefore, t.RiskAfter)
 		}
 		survivors := fmt.Sprintf("survivors %d → %d", t.SurvivorsBefore, t.SurvivorsAfter)
-		if n := len(t.Survivors.Unknown); n > 0 {
+		if t.PreviousUntested {
+			survivors = "survivors not compared: the previous run did not test mutants"
+		} else if n := len(t.Survivors.Unknown); n > 0 {
 			// Not run this time (time limit, --no-mutation): not a fix.
 			survivors += fmt.Sprintf(" · %d not checked again", n)
 		}

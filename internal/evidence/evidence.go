@@ -378,6 +378,9 @@ type Trend struct {
 	CoveredAfter    int           `json:"covered_after"`
 	ChangedBefore   int           `json:"changed_before"`
 	ChangedAfter    int           `json:"changed_after"`
+	// PreviousUntested is set when the previous run did no mutation
+	// testing, so survivors cannot be compared.
+	PreviousUntested bool `json:"previous_untested,omitempty"`
 }
 
 // Severity is how much a reason weighs in the verdict.

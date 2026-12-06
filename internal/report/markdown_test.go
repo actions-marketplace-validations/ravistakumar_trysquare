@@ -150,3 +150,13 @@ func TestTrendSaysWhatWasNotRechecked(t *testing.T) {
 		t.Errorf("got:\n%s\nwant a row %q", got, want)
 	}
 }
+
+func TestTrendAfterRunWithoutMutation(t *testing.T) {
+	e := warnFull()
+	e.Trend = &evidence.Trend{SurvivorsAfter: 1, RiskBefore: "high", RiskAfter: "high", PreviousUntested: true}
+	got := Markdown(e)
+	want := "| Since previous run | survivors not compared: the previous run did not test mutants · risk unchanged |"
+	if !strings.Contains(got, want) {
+		t.Errorf("got:\n%s\nwant a row %q", got, want)
+	}
+}
