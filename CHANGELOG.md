@@ -25,3 +25,26 @@ First public version, planned as v0.1.0.
 - Stryker-format export with `--stryker`.
 - A runnable demo (`make demo`, [examples/demo](examples/demo)) and full
   usage, CI, MCP, configuration and troubleshooting docs with real output.
+- `verify` warns about tests the change adds that assert nothing
+  (`new_tests_without_assertions` in `evidence.json`).
+
+### Security
+
+- trysquare no longer trusts a run store that the repository itself
+  supplies. A store whose files git tracks, or that contains a symlink
+  where trysquare keeps its data, is refused, and stored run files are read
+  only as regular files without following symlinks. Before this, a
+  repository could make `trysquare report` and the MCP `get_evidence` tool
+  return the contents of a local file, redirect trysquare's writes, or
+  supply cached base test results.
+- With `--in-place` (how the GitHub Action runs) stored runs and cached
+  base results are never reused, and the report is rendered from the run
+  just done. Tests are not given the CI runner's command-file paths or
+  tokens.
+- The MCP server answers about a run only in the repository it belongs to,
+  and runs at most two verifications at a time.
+- The action's sticky comment edits only its own bot's marked comment, and
+  its `args` input is no longer glob-expanded. A `--base` that starts with
+  `-` is refused.
+- SECURITY.md now describes the trust model: trysquare is not a sandbox,
+  and in CI a pull request controls its own job.
