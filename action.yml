@@ -1,6 +1,6 @@
-name: trysquare
+name: trysquare verify
 description: Verify a pull request's change with tests against the base, mutation testing of changed lines, risk and an evidence bundle.
-author: trysquare
+author: trysquare contributors
 branding:
   icon: check-square
   color: green

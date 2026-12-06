@@ -56,9 +56,19 @@ behaviour changes.
 
 ## Releases
 
-Tags `vX.Y.Z` are built with GoReleaser from `.goreleaser.yaml`: static
-binaries for Linux and macOS on amd64 and arm64, and `checksums.txt`, which
-the GitHub Action checks.
+`scripts/release.sh vX.Y.Z` builds the release archives into `dist/`: static
+binaries for Linux and macOS on amd64 and arm64, each in
+`trysquare_<os>_<arch>.tar.gz` with `LICENSE` and `README.md`, plus
+`checksums.txt` (SHA-256), which the GitHub Action checks. The same commit,
+Go version and tar implementation give the same bytes.
+
+Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`. It needs a
+dated `## [X.Y.Z] - YYYY-MM-DD` section in `CHANGELOG.md`, runs the tests,
+builds the archives, records build provenance, and creates a **draft**
+GitHub release. A maintainer reviews the draft, writes the notes and
+publishes it, then moves the major tag (`v0`) to the release commit. Run
+the workflow by hand for a dry run that builds and checks the archives and
+publishes nothing.
 
 ## Licence
 

@@ -27,6 +27,11 @@ First public version, planned as v0.1.0.
   usage, CI, MCP, configuration and troubleshooting docs with real output.
 - `verify` warns about tests the change adds that assert nothing
   (`new_tests_without_assertions` in `evidence.json`).
+- Prebuilt binaries for Linux and macOS (amd64, arm64) with SHA-256
+  checksums and build provenance, built by `scripts/release.sh` and a
+  tag-triggered workflow that creates a draft release.
+- `go install github.com/ravistakumar/trysquare/cmd/trysquare@vX.Y.Z`
+  reports that version from `trysquare version`.
 
 ### Security
 
