@@ -1,0 +1,3 @@
+{"Time":"2026-12-05T12:24:36.724089-06:00","Action":"start","Package":"example.com/rec/notests"}
+{"Time":"2026-12-05T12:24:36.724197-06:00","Action":"output","Package":"example.com/rec/notests","Output":"?   \texample.com/rec/notests\t[no test files]\n"}
+{"Time":"2026-12-05T12:24:36.724205-06:00","Action":"skip","Package":"example.com/rec/notests","Elapsed":0}

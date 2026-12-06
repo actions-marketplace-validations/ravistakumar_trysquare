@@ -1,0 +1,117 @@
+package report
+
+import (
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/ravistakumar/trysquare/internal/evidence"
+)
+
+var update = flag.Bool("update", false, "rewrite golden files")
+
+func TestMarkdownGolden(t *testing.T) {
+	for name, e := range map[string]*evidence.Evidence{
+		"warn_full":       warnFull(),
+		"fail_regression": failRegression(),
+		"no_base_pass":    noBasePass(),
+	} {
+		t.Run(name, func(t *testing.T) {
+			got := Markdown(e)
+			path := filepath.Join("testdata", name+".golden.md")
+			if *update {
+				if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			want, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("%v (run go test ./internal/report -update)", err)
+			}
+			if got != string(want) {
+				t.Errorf("Markdown differs from %s; got:\n%s", path, got)
+			}
+		})
+	}
+}
+
+func TestMarkdownHeadings(t *testing.T) {
+	cases := []struct {
+		e    *evidence.Evidence
+		want []string
+	}{
+		{warnFull(), []string{"## trysquare: warn, 2 gaps to look at\n", "base 3f2a1c9 (origin/main) → head 9b7e4d2", "+142 −37", "complete in 1m48s", "| Changed lines covered | 41 of 43 |", "survivors 5 → 2", "### Surviving mutants", "`if expiry < now {` → `if expiry <= now {`", "ran 14 tests in package auth; none failed"}},
+		{failRegression(), []string{"## trysquare: fail\n", "1 newly failing", "(dirty)"}},
+		{noBasePass(), []string{"## trysquare: pass\n", "base: none (no commits to compare with)"}},
+	}
+	for _, c := range cases {
+		md := Markdown(c.e)
+		for _, w := range c.want {
+			if !strings.Contains(md, w) {
+				t.Errorf("%s report lacks %q:\n%s", c.e.RunID, w, md)
+			}
+		}
+	}
+}
+
+func TestMarkdownBounded(t *testing.T) {
+	e := warnFull()
+	e.Mutation.Mutants = nil
+	for i := 0; i < 500; i++ {
+		e.Mutation.Mutants = append(e.Mutation.Mutants, survivor(fmt.Sprintf("m_%04d", i), fmt.Sprintf("pkg%03d/file_with_a_rather_long_name_%03d.go", i, i), 10+i, "\tif aVeryLongVariableName < anotherVeryLongVariableName && somethingElse {", "<", "<="))
+		e.Changes.Files = append(e.Changes.Files, evidence.FileChange{Path: fmt.Sprintf("pkg%03d/file_with_a_rather_long_name_%03d.go", i, i), Status: evidence.StatusAdded, AddedLines: 30})
+		e.NotChecked = append(e.NotChecked, fmt.Sprintf("something not checked number %d with a long explanation attached", i))
+	}
+	e.Mutation.Counts[evidence.Survived] = 500
+	md := Markdown(e)
+	if len(md) > 60000 {
+		t.Fatalf("report is %d bytes, over 60000", len(md))
+	}
+	if !strings.Contains(md, "… and 490 more") {
+		t.Fatalf("survivor list not truncated with a count")
+	}
+}
+
+func TestMarkdownEscapesHostileNames(t *testing.T) {
+	e := warnFull()
+	hostile := "evil|name`<img src=x onerror=alert(1)>\u202egnp.go\n## fake heading"
+	e.Changes.Files[0].Path = hostile
+	e.Coverage[0].Path = hostile
+	e.Risk.LookHereFirst[0].Path = hostile
+	e.Mutation.Mutants[0].Path = hostile
+	e.Mutation.Mutants[0].Snippet = "x := \"`|</details>\""
+	md := Markdown(e)
+	unescaped := strings.ReplaceAll(md, `\<`, "")
+	for _, bad := range []string{"<img", "\u202e", "\n## fake heading"} {
+		if strings.Contains(unescaped, bad) {
+			t.Errorf("report contains raw %q", bad)
+		}
+	}
+	if !strings.Contains(md, "`` x := \"`|</details>\" ``") {
+		t.Errorf("snippet with a backtick is not fenced with a longer run of backticks")
+	}
+	for _, line := range strings.Split(md, "\n") {
+		if strings.Contains(line, "evil") && strings.HasPrefix(line, "|") {
+			if n := strings.Count(line, "|") - strings.Count(line, `\|`); n != 5 {
+				t.Errorf("table row has %d unescaped pipes, want 5: %s", n, line)
+			}
+		}
+	}
+}
+
+func TestNotRunReasonsAreReported(t *testing.T) {
+	e := noBasePass()
+	e.Mutation = &evidence.Mutation{Complete: true, MaxPerRun: 40, Counts: map[evidence.MutantStatus]int{evidence.NotRun: 3},
+		Mutants: []evidence.Mutant{
+			{ID: "m_1", Path: "a.go", Line: 1, Status: evidence.NotRun, Reason: "the package does not build"},
+			{ID: "m_2", Path: "a.go", Line: 2, Status: evidence.NotRun, Reason: "the package does not build"},
+			{ID: "m_3", Path: "b.go", Line: 1, Status: evidence.NotRun, Reason: "over the limit of 40 mutants per run"},
+		}}
+	md := Markdown(e)
+	if !strings.Contains(md, "2 mutants not run: the package does not build") || !strings.Contains(md, "1 mutant not run: over the limit of 40 mutants per run") {
+		t.Fatalf("not-run reasons missing:\n%s", md)
+	}
+}

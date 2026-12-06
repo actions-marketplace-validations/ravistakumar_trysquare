@@ -1,0 +1,17 @@
+{"Time":"2026-12-05T12:24:36.234698-06:00","Action":"start","Package":"example.com/rec/subtests"}
+{"Time":"2026-12-05T12:24:36.38809-06:00","Action":"run","Package":"example.com/rec/subtests","Test":"TestT"}
+{"Time":"2026-12-05T12:24:36.388192-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT","Output":"=== RUN   TestT\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388246-06:00","Action":"run","Package":"example.com/rec/subtests","Test":"TestT/case_1"}
+{"Time":"2026-12-05T12:24:36.388269-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT/case_1","Output":"=== RUN   TestT/case_1\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388286-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT/case_1","Output":"    st_test.go:4: bad\n","OutputType":"error"}
+{"Time":"2026-12-05T12:24:36.388303-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT/case_1","Output":"--- FAIL: TestT/case_1 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.38831-06:00","Action":"fail","Package":"example.com/rec/subtests","Test":"TestT/case_1","Elapsed":0}
+{"Time":"2026-12-05T12:24:36.388321-06:00","Action":"run","Package":"example.com/rec/subtests","Test":"TestT/case_2"}
+{"Time":"2026-12-05T12:24:36.388327-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT/case_2","Output":"=== RUN   TestT/case_2\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388335-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT/case_2","Output":"--- PASS: TestT/case_2 (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388341-06:00","Action":"pass","Package":"example.com/rec/subtests","Test":"TestT/case_2","Elapsed":0}
+{"Time":"2026-12-05T12:24:36.388348-06:00","Action":"output","Package":"example.com/rec/subtests","Test":"TestT","Output":"--- FAIL: TestT (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388355-06:00","Action":"fail","Package":"example.com/rec/subtests","Test":"TestT","Elapsed":0}
+{"Time":"2026-12-05T12:24:36.388361-06:00","Action":"output","Package":"example.com/rec/subtests","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388875-06:00","Action":"output","Package":"example.com/rec/subtests","Output":"FAIL\texample.com/rec/subtests\t0.154s\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.388902-06:00","Action":"fail","Package":"example.com/rec/subtests","Elapsed":0.154}

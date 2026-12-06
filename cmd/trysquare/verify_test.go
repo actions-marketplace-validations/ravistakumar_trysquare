@@ -1,0 +1,76 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/ravistakumar/trysquare/internal/testrepo"
+)
+
+func regressionRepo(t *testing.T) *testrepo.Repo {
+	r := testrepo.New(t)
+	r.GoModule(t, "example.com/calc")
+	r.Write(t, "calc.go", "package calc\n\nfunc Add(a, b int) int { return a + b }\n")
+	r.Write(t, "calc_test.go", "package calc\n\nimport \"testing\"\n\nfunc TestAdd(t *testing.T) {\n\tif Add(2, 3) != 5 {\n\t\tt.Fatal(\"bad\")\n\t}\n}\n")
+	r.Commit(t, "base")
+	r.Write(t, "calc.go", "package calc\n\nfunc Add(a, b int) int { return a - b }\n")
+	return r
+}
+
+func TestVerifyNoMutationRegression(t *testing.T) {
+	r := regressionRepo(t)
+	before := r.Git(t, "status", "--porcelain", "--untracked-files=all")
+	summaryFile := filepath.Join(t.TempDir(), "summary.md")
+	var out, errb bytes.Buffer
+	code := run([]string{"verify", "--no-mutation", "--repo", r.Dir, "--summary-file", summaryFile}, &out, &errb)
+	if code != exitFail {
+		t.Fatalf("exit %d, want %d; stderr:\n%s", code, exitFail, errb.String())
+	}
+	if !strings.Contains(out.String(), "## trysquare: fail") {
+		t.Fatalf("stdout lacks the fail heading:\n%s", out.String())
+	}
+	if !strings.Contains(errb.String(), "tests-head") {
+		t.Errorf("no progress on stderr:\n%s", errb.String())
+	}
+	if after := r.Git(t, "status", "--porcelain", "--untracked-files=all"); after != before {
+		t.Fatalf("git status changed:\nbefore:\n%s\nafter:\n%s", before, after)
+	}
+	b, err := os.ReadFile(summaryFile)
+	if err != nil || !strings.Contains(string(b), "## trysquare: fail") {
+		t.Fatalf("summary file = %q, %v", b, err)
+	}
+}
+
+func TestVerifyJSON(t *testing.T) {
+	r := regressionRepo(t)
+	var out, errb bytes.Buffer
+	code := run([]string{"verify", "--no-mutation", "--json", "--repo", r.Dir, "--store", filepath.Join(t.TempDir(), "s")}, &out, &errb)
+	if code != exitFail {
+		t.Fatalf("exit %d; stderr:\n%s", code, errb.String())
+	}
+	var s struct {
+		Verdict    string `json:"verdict"`
+		ReportPath string `json:"report_path"`
+		Next       string `json:"next"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &s); err != nil {
+		t.Fatalf("stdout is not JSON: %v\n%s", err, out.String())
+	}
+	if s.Verdict != "fail" || s.Next == "" {
+		t.Fatalf("summary %+v", s)
+	}
+	if _, err := os.Stat(s.ReportPath); err != nil {
+		t.Fatalf("report_path %q: %v", s.ReportPath, err)
+	}
+}
+
+func TestVerifyBadFlag(t *testing.T) {
+	var out, errb bytes.Buffer
+	if code := run([]string{"verify", "--nope"}, &out, &errb); code != exitToolError {
+		t.Fatalf("exit %d, want %d", code, exitToolError)
+	}
+}

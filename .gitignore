@@ -1,0 +1,12 @@
+/trysquare
+/dist/
+.trysquare/
+.superpowers/
+
+# Local tooling and editor state; never published.
+.claude/
+.env
+.env.*
+.DS_Store
+*.pem
+*.key

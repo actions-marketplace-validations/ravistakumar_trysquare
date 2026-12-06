@@ -1,0 +1,115 @@
+name: trysquare
+description: Verify a pull request's change with tests against the base, mutation testing of changed lines, risk and an evidence bundle.
+author: trysquare
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  version:
+    description: 'trysquare version to install: "latest", a release tag such as v0.1.0, or "source" to build from the action checkout.'
+    default: latest
+  base:
+    description: Commit to compare with. Defaults to the pull request's base commit.
+    default: ${{ github.event.pull_request.base.sha }}
+  args:
+    description: Extra flags for trysquare verify, for example "--no-mutation" or "--max-mutants 20".
+    default: ''
+  comment:
+    description: Post the report as a sticky pull request comment.
+    default: 'true'
+  fail-on-verdict:
+    description: Fail the job when the verdict is fail.
+    default: 'true'
+
+outputs:
+  verdict:
+    description: pass, warn or fail.
+    value: ${{ steps.verify.outputs.verdict }}
+  status:
+    description: complete, incomplete or stale.
+    value: ${{ steps.verify.outputs.status }}
+  run-id:
+    description: The run's ID in the evidence store.
+    value: ${{ steps.verify.outputs.run-id }}
+  report-path:
+    description: Path of the markdown report.
+    value: ${{ steps.verify.outputs.report-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install trysquare
+      id: install
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        dir=$("$ACTION_PATH/scripts/install.sh")
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "bin=$dir/trysquare" >> "$GITHUB_OUTPUT"
+
+    - name: Restore previous runs
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .trysquare/runs
+        key: 'trysquare:${{ github.head_ref || github.ref_name }}:${{ github.run_id }}'
+        restore-keys: 'trysquare:${{ github.head_ref || github.ref_name }}:'
+
+    - name: Fetch the base commit
+      if: inputs.base != ''
+      shell: bash
+      env:
+        BASE: ${{ inputs.base }}
+      run: |
+        if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+          git fetch --no-tags --depth=1 origin "$BASE"
+        fi
+
+    - name: Verify
+      id: verify
+      shell: bash
+      env:
+        TRYSQUARE_BIN: ${{ steps.install.outputs.bin }}
+        BASE: ${{ inputs.base }}
+        SERIES: ${{ github.head_ref || github.ref_name }}
+        ARGS: ${{ inputs.args }}
+        COMMENT: ${{ inputs.comment }}
+        IS_FORK: ${{ github.event.pull_request.head.repo.full_name != '' && github.event.pull_request.head.repo.full_name != github.repository }}
+      run: '"$GITHUB_ACTION_PATH/scripts/action.sh"'
+
+    - name: Upload the evidence bundle
+      if: always() && steps.verify.outputs.run-id != ''
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: trysquare-${{ steps.verify.outputs.run-id }}
+        path: .trysquare/runs/${{ steps.verify.outputs.run-id }}
+        if-no-files-found: warn
+
+    - name: Comment on the pull request
+      if: >-
+        inputs.comment == 'true' && github.event_name == 'pull_request' &&
+        steps.verify.outputs.report-path != '' &&
+        github.event.pull_request.head.repo.full_name == github.repository
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        REPORT: ${{ steps.verify.outputs.report-path }}
+      run: '"$GITHUB_ACTION_PATH/scripts/comment.sh"'
+
+    - name: Save runs for the next push
+      if: always() && steps.verify.outputs.run-id != ''
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: .trysquare/runs
+        key: 'trysquare:${{ github.head_ref || github.ref_name }}:${{ github.run_id }}'
+
+    - name: Apply the verdict
+      if: inputs.fail-on-verdict == 'true' && steps.verify.outputs.verdict == 'fail'
+      shell: bash
+      run: |
+        echo "trysquare: verdict fail; see the job summary for why." >&2
+        exit 1

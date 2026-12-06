@@ -1,0 +1,9 @@
+{"Time":"2026-12-05T12:24:36.004554-06:00","Action":"start","Package":"example.com/rec/skip"}
+{"Time":"2026-12-05T12:24:36.102801-06:00","Action":"run","Package":"example.com/rec/skip","Test":"TestS"}
+{"Time":"2026-12-05T12:24:36.102905-06:00","Action":"output","Package":"example.com/rec/skip","Test":"TestS","Output":"=== RUN   TestS\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.10295-06:00","Action":"output","Package":"example.com/rec/skip","Test":"TestS","Output":"    s_test.go:3: not today\n"}
+{"Time":"2026-12-05T12:24:36.102967-06:00","Action":"output","Package":"example.com/rec/skip","Test":"TestS","Output":"--- SKIP: TestS (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.102978-06:00","Action":"skip","Package":"example.com/rec/skip","Test":"TestS","Elapsed":0}
+{"Time":"2026-12-05T12:24:36.102986-06:00","Action":"output","Package":"example.com/rec/skip","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.103408-06:00","Action":"output","Package":"example.com/rec/skip","Output":"ok  \texample.com/rec/skip\t0.099s\n"}
+{"Time":"2026-12-05T12:24:36.103423-06:00","Action":"pass","Package":"example.com/rec/skip","Elapsed":0.099}

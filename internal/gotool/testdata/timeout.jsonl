@@ -1,0 +1,38 @@
+{"Time":"2026-12-05T12:24:37.069131-06:00","Action":"start","Package":"example.com/rec/timeout"}
+{"Time":"2026-12-05T12:24:37.169059-06:00","Action":"run","Package":"example.com/rec/timeout","Test":"TestSlow"}
+{"Time":"2026-12-05T12:24:37.169129-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"=== RUN   TestSlow\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:38.172418-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"panic: test timed out after 1s\n"}
+{"Time":"2026-12-05T12:24:38.172461-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\trunning tests:\n"}
+{"Time":"2026-12-05T12:24:38.172469-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t\tTestSlow (1s)\n"}
+{"Time":"2026-12-05T12:24:38.172474-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-05T12:24:38.172478-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"goroutine 2 [running]:\n"}
+{"Time":"2026-12-05T12:24:38.172482-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.(*M).startAlarm.func1()\n"}
+{"Time":"2026-12-05T12:24:38.17249-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2959 +0x2c4\n"}
+{"Time":"2026-12-05T12:24:38.172508-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"created by time.goFunc\n"}
+{"Time":"2026-12-05T12:24:38.172513-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/time/sleep.go:182 +0x38\n"}
+{"Time":"2026-12-05T12:24:38.172516-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-05T12:24:38.17252-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"goroutine 1 [chan receive]:\n"}
+{"Time":"2026-12-05T12:24:38.172524-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.(*T).Run(0x6670c9056008, {0x1002c9555?, 0x6670c8f9aa88?}, 0x1004333e8)\n"}
+{"Time":"2026-12-05T12:24:38.172528-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2266 +0x3cc\n"}
+{"Time":"2026-12-05T12:24:38.172532-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.runTests.func1(0x6670c9056008)\n"}
+{"Time":"2026-12-05T12:24:38.172537-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2742 +0x38\n"}
+{"Time":"2026-12-05T12:24:38.17254-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.tRunner(0x6670c9056008, 0x6670c8f9abb8)\n"}
+{"Time":"2026-12-05T12:24:38.172543-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-05T12:24:38.172547-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.runTests({0x1002cb404, 0xf}, {0x1002cdae9, 0x17}, 0x6670c900a168, {0x10044d628, 0x1, 0x1}, {0x6670c8f9ac58?, 0x6670c90101a0?, ...})\n"}
+{"Time":"2026-12-05T12:24:38.17256-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2740 +0x400\n"}
+{"Time":"2026-12-05T12:24:38.172563-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.(*M).Run(0x6670c9008320)\n"}
+{"Time":"2026-12-05T12:24:38.172567-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2600 +0x578\n"}
+{"Time":"2026-12-05T12:24:38.172585-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"main.main()\n"}
+{"Time":"2026-12-05T12:24:38.172588-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t_testmain.go:46 +0x80\n"}
+{"Time":"2026-12-05T12:24:38.172592-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-05T12:24:38.172595-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"goroutine 34 [sleep]:\n"}
+{"Time":"2026-12-05T12:24:38.172598-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"time.Sleep(0x2540be400)\n"}
+{"Time":"2026-12-05T12:24:38.1726-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/runtime/time.go:368 +0x150\n"}
+{"Time":"2026-12-05T12:24:38.172608-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"example.com/rec/timeout.TestSlow(0x6670c9056248?)\n"}
+{"Time":"2026-12-05T12:24:38.172611-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/tmp/rec/timeout/to_test.go:3 +0x28\n"}
+{"Time":"2026-12-05T12:24:38.172614-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"testing.tRunner(0x6670c9056248, 0x1004333e8)\n"}
+{"Time":"2026-12-05T12:24:38.172617-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-05T12:24:38.172619-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-05T12:24:38.172622-06:00","Action":"output","Package":"example.com/rec/timeout","Test":"TestSlow","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2258 +0x3b8\n"}
+{"Time":"2026-12-05T12:24:38.172981-06:00","Action":"output","Package":"example.com/rec/timeout","Output":"FAIL\texample.com/rec/timeout\t1.104s\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:38.172996-06:00","Action":"fail","Package":"example.com/rec/timeout","Elapsed":1.104}

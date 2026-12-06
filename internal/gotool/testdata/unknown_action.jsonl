@@ -1,0 +1,6 @@
+{"Action":"start","Package":"example.com/rec/u"}
+{"Action":"run","Package":"example.com/rec/u","Test":"TestA"}
+{"Action":"attr","Package":"example.com/rec/u","Test":"TestA","Key":"k","Value":"v"}
+{"Action":"futurething","Package":"example.com/rec/u","NewField":1}
+{"Action":"pass","Package":"example.com/rec/u","Test":"TestA","Elapsed":0.01}
+{"Action":"pass","Package":"example.com/rec/u","Elapsed":0.02}

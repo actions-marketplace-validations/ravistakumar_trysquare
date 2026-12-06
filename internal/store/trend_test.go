@@ -1,0 +1,58 @@
+package store
+
+import (
+	"reflect"
+	"testing"
+
+	"github.com/ravistakumar/trysquare/internal/evidence"
+)
+
+func withMutants(ms map[string]evidence.MutantStatus) *evidence.Evidence {
+	e := &evidence.Evidence{RunID: "run_x", Mutation: &evidence.Mutation{}}
+	for id, s := range ms {
+		e.Mutation.Mutants = append(e.Mutation.Mutants, evidence.Mutant{ID: id, Status: s})
+	}
+	return e
+}
+
+func TestTrend(t *testing.T) {
+	prev := withMutants(map[string]evidence.MutantStatus{
+		"fixed": evidence.Survived, "timeout": evidence.Survived, "persisted": evidence.Survived,
+		"gone": evidence.Survived, "notrun": evidence.Survived, "toolerr": evidence.Survived,
+		"killedbefore": evidence.Killed,
+	})
+	prev.RunID = "run_prev"
+	prev.Risk.Level = evidence.LevelHigh
+	cur := withMutants(map[string]evidence.MutantStatus{
+		"fixed": evidence.Killed, "timeout": evidence.Timeout, "persisted": evidence.Survived,
+		"notrun": evidence.NotRun, "toolerr": evidence.ToolError,
+		"killedbefore": evidence.Survived, "brandnew": evidence.Survived,
+	})
+	cur.Risk.Level = evidence.LevelMedium
+	tr := Trend(prev, cur)
+	want := evidence.SurvivorTrend{
+		Fixed:     []string{"fixed", "timeout"},
+		Persisted: []string{"persisted"},
+		New:       []string{"brandnew", "killedbefore"},
+		Gone:      []string{"gone"},
+		Unknown:   []string{"notrun", "toolerr"},
+	}
+	if !reflect.DeepEqual(tr.Survivors, want) {
+		t.Errorf("survivors\n got %+v\nwant %+v", tr.Survivors, want)
+	}
+	if tr.PreviousRunID != "run_prev" || tr.SurvivorsBefore != 6 || tr.SurvivorsAfter != 3 {
+		t.Errorf("trend %+v", tr)
+	}
+	if tr.RiskBefore != evidence.LevelHigh || tr.RiskAfter != evidence.LevelMedium {
+		t.Errorf("risk %s → %s", tr.RiskBefore, tr.RiskAfter)
+	}
+}
+
+func TestTrendNeverFixedWithoutMutation(t *testing.T) {
+	prev := withMutants(map[string]evidence.MutantStatus{"a": evidence.Survived})
+	cur := &evidence.Evidence{}
+	tr := Trend(prev, cur)
+	if len(tr.Survivors.Fixed) != 0 || !reflect.DeepEqual(tr.Survivors.Unknown, []string{"a"}) {
+		t.Errorf("no mutation now: %+v", tr.Survivors)
+	}
+}

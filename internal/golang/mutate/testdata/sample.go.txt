@@ -1,0 +1,212 @@
+// Package inventory is a sample used to check that every mutant keeps the
+// file parseable and its line count unchanged.
+package inventory
+
+import (
+	"errors"
+	"fmt"
+	"log"
+	"sort"
+	"strings"
+	"time"
+)
+
+const (
+	maxItems = 100
+	minQty   = 1 + 0
+)
+
+var ErrNotFound = errors.New("not found")
+
+type Item struct {
+	SKU   string
+	Qty   int
+	Price float64
+	Tags  [maxItems / 50]string
+}
+
+type Store struct {
+	items  map[string]*Item
+	logger *log.Logger
+	clock  func() time.Time
+	hits   int
+}
+
+func New() *Store {
+	return &Store{items: make(map[string]*Item, maxItems), clock: time.Now}
+}
+
+func (s *Store) Get(sku string) (*Item, error) {
+	it, ok := s.items[sku]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	s.hits++
+	return it, nil
+}
+
+func (s *Store) Add(sku string, qty int, price float64) error {
+	if qty < minQty {
+		return fmt.Errorf("qty %d below minimum", qty)
+	}
+	if price <= 0 || price > 1e6 {
+		return fmt.Errorf("price %v out of range", price)
+	}
+	if len(s.items) >= maxItems {
+		return errors.New("store full")
+	}
+	it, err := s.Get(sku)
+	if err != nil && !errors.Is(err, ErrNotFound) {
+		return err
+	}
+	if it != nil {
+		it.Qty += qty
+		it.Price = (it.Price + price) / 2
+		return nil
+	}
+	s.items[sku] = &Item{SKU: sku, Qty: qty, Price: price}
+	s.logger.Printf("added %s", sku+"!")
+	return nil
+}
+
+func (s *Store) Remove(sku string, qty int) error {
+	it, err := s.Get(sku)
+	if err != nil {
+		return err
+	}
+	if it.Qty-qty < 0 {
+		return fmt.Errorf("only %d of %s", it.Qty, sku)
+	}
+	it.Qty -= qty
+	if it.Qty == 0 {
+		delete(s.items, sku)
+	}
+	return nil
+}
+
+func (s *Store) Total() float64 {
+	var sum float64
+	for _, it := range s.items {
+		sum += float64(it.Qty) * it.Price
+	}
+	return sum
+}
+
+func (s *Store) Average() float64 {
+	n := len(s.items)
+	if n == 0 {
+		return 0
+	}
+	return s.Total() / float64(n)
+}
+
+func (s *Store) Low(threshold int) []string {
+	var out []string
+	for sku, it := range s.items {
+		if it.Qty <= threshold && it.Qty != 0 {
+			out = append(out, sku)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func Discount(price float64, pct int) float64 {
+	if pct < 0 || pct > 100 {
+		return price
+	}
+	return price * float64(100-pct) / 100
+}
+
+func Bucket(n, size int) int {
+	if size == 0 {
+		return -1
+	}
+	return n % size
+}
+
+func Clamp(x, lo, hi int) int {
+	if x < lo {
+		return lo
+	}
+	if x > hi {
+		return hi
+	}
+	return x
+}
+
+func Parse(line string) (string, int, error) {
+	parts := strings.SplitN(line, ",", 2)
+	if len(parts) != 2 {
+		return "", 0, fmt.Errorf("bad line %q", line)
+	}
+	var qty int
+	_, err := fmt.Sscanf(parts[1], "%d", &qty)
+	if err != nil {
+		return "", 0, err
+	}
+	return strings.TrimSpace(parts[0]), qty, nil
+}
+
+func Retry(attempts int, f func() error) error {
+	var err error
+	for i := 0; i < attempts; i++ {
+		if err = f(); err == nil {
+			return nil
+		}
+		time.Sleep(time.Duration(i*10) * time.Millisecond)
+	}
+	return err
+}
+
+func Spin(limit int) int {
+	i := 0
+	for {
+		i++
+		if i >= limit {
+			break
+		}
+	}
+	return i
+}
+
+func Visible(it *Item, includeEmpty bool) bool {
+	return includeEmpty || !(it.Qty == 0 &&
+		it.Price == 0)
+}
+
+func Neg(n int) int {
+	return -n
+}
+
+func Label(it *Item) string {
+	s := "item:" + it.SKU
+	if it.Qty > 10 {
+		s += " (many)"
+	}
+	return s
+}
+
+func Scale(xs []int, k int) {
+	for i := range xs {
+		xs[i] *= k
+		xs[i] = xs[i] + 1
+	}
+}
+
+func Worker(ch chan int, done chan struct{}) {
+	defer close(done)
+	go func() { _ = 1 + 2 }()
+	for v := range ch {
+		if v%2 == 1 {
+			continue
+		}
+		fmt.Println(v / 2)
+	}
+}
+
+func Window(n int) [4]int {
+	var w [2 + 2]int
+	w[n%4] = n - 1
+	return w
+}

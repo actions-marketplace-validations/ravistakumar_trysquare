@@ -1,0 +1,22 @@
+{"Time":"2026-12-05T12:24:36.842636-06:00","Action":"start","Package":"example.com/rec/panics"}
+{"Time":"2026-12-05T12:24:36.936123-06:00","Action":"run","Package":"example.com/rec/panics","Test":"TestPanic"}
+{"Time":"2026-12-05T12:24:36.936204-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"=== RUN   TestPanic\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.936264-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"--- FAIL: TestPanic (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.938703-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"panic: kaboom [recovered, repanicked]\n"}
+{"Time":"2026-12-05T12:24:36.938733-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\n"}
+{"Time":"2026-12-05T12:24:36.938743-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"goroutine 18 [running]:\n"}
+{"Time":"2026-12-05T12:24:36.938771-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"testing.tRunner.func1.2({0x1004738d8, 0x1004483c0})\n"}
+{"Time":"2026-12-05T12:24:36.938783-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2123 +0x1a0\n"}
+{"Time":"2026-12-05T12:24:36.938789-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"testing.tRunner.func1()\n"}
+{"Time":"2026-12-05T12:24:36.938794-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2126 +0x2c8\n"}
+{"Time":"2026-12-05T12:24:36.938798-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"panic({0x1004738d8?, 0x1004483c0?})\n"}
+{"Time":"2026-12-05T12:24:36.938803-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/runtime/panic.go:859 +0x120\n"}
+{"Time":"2026-12-05T12:24:36.938808-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"example.com/rec/panics.TestPanic(0x756a735a248?)\n"}
+{"Time":"2026-12-05T12:24:36.938813-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/tmp/rec/panics/p_test.go:3 +0x2c\n"}
+{"Time":"2026-12-05T12:24:36.938817-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"testing.tRunner(0x756a735a248, 0x1004933e8)\n"}
+{"Time":"2026-12-05T12:24:36.938821-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-05T12:24:36.938836-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-05T12:24:36.938841-06:00","Action":"output","Package":"example.com/rec/panics","Test":"TestPanic","Output":"\t/opt/homebrew/Cellar/go/1.27.0/libexec/src/testing/testing.go:2258 +0x3b8\n"}
+{"Time":"2026-12-05T12:24:36.939192-06:00","Action":"fail","Package":"example.com/rec/panics","Test":"TestPanic","Elapsed":0}
+{"Time":"2026-12-05T12:24:36.939203-06:00","Action":"output","Package":"example.com/rec/panics","Output":"FAIL\texample.com/rec/panics\t0.096s\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.939212-06:00","Action":"fail","Package":"example.com/rec/panics","Elapsed":0.097}

@@ -1,0 +1,38 @@
+name: Bug report
+description: trysquare did something wrong or gave a wrong result.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The smallest repository or diff that shows it, and the exact command.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report or evidence
+      description: The relevant part of report.md or evidence.json (`trysquare report --run <id>`). Remove anything private first.
+      render: markdown
+  - type: input
+    id: version
+    attributes:
+      label: trysquare version
+      placeholder: output of `trysquare version`
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "OS, Go version, and how it ran: CLI, MCP client, or GitHub Action"
+    validations:
+      required: true

@@ -1,0 +1,3 @@
+{"Time":"2026-12-05T12:24:38.238284-06:00","Action":"start","Package":"example.com/rec/buildfail"}
+{"Time":"2026-12-05T12:24:38.238389-06:00","Action":"output","Package":"example.com/rec/buildfail","Output":"FAIL\texample.com/rec/buildfail [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:38.238401-06:00","Action":"fail","Package":"example.com/rec/buildfail","Elapsed":0}

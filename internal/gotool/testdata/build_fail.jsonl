@@ -1,0 +1,6 @@
+{"ImportPath":"example.com/rec/buildfail [example.com/rec/buildfail.test]","Action":"build-output","Output":"# example.com/rec/buildfail [example.com/rec/buildfail.test]\n"}
+{"ImportPath":"example.com/rec/buildfail [example.com/rec/buildfail.test]","Action":"build-output","Output":"buildfail/b.go:2:23: cannot use \"x\" (untyped string constant) as int value in return statement\n"}
+{"ImportPath":"example.com/rec/buildfail [example.com/rec/buildfail.test]","Action":"build-fail"}
+{"Time":"2026-12-05T12:24:36.690986-06:00","Action":"start","Package":"example.com/rec/buildfail"}
+{"Time":"2026-12-05T12:24:36.691046-06:00","Action":"output","Package":"example.com/rec/buildfail","Output":"FAIL\texample.com/rec/buildfail [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-05T12:24:36.691064-06:00","Action":"fail","Package":"example.com/rec/buildfail","Elapsed":0,"FailedBuild":"example.com/rec/buildfail [example.com/rec/buildfail.test]"}

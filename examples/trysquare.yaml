@@ -1,0 +1,33 @@
+# trysquare.yaml, at the repository root. Every key is optional; this file
+# shows each with a sensible value. trysquare reads it from the base commit,
+# so a change cannot relax its own checks.
+version: 1
+
+# Changed files to leave out of every check. "**" spans directories; a
+# pattern without "/" matches the file name anywhere.
+ignore:
+  - "**/*.pb.go"
+  - "third_party/**"
+
+test:
+  flags: ["-tags=integration"] # added to every go test run
+  timeout: 10m                 # per go test run
+
+mutation:
+  max_per_run: 40 # mutants per run, spread across files by risk
+  timeout: 15m    # wall clock for the mutation stage; the run is marked incomplete after it
+  disable: []     # operators to skip: ROR_BOUNDARY, ROR_NEGATE, ERR, LCR, UOI, AOR, SBR
+
+# What makes the verdict "fail" besides newly failing tests and a broken
+# build. All off by default: these are warnings until a team opts in.
+fail_on:
+  survivors: true
+  test_edits: true
+  uncovered_lines: false
+  risk: high
+
+risk:
+  paths:
+    - pattern: "internal/billing/**"
+      level: high
+      reason: "moves money"
