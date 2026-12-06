@@ -141,9 +141,20 @@ func (s *server) getRun(ctx context.Context, req *mcp.CallToolRequest, in GetRun
 	return s.await(ctx, req, id, s.wait(in.WaitSeconds))
 }
 
-// resolve turns "latest" into the newest stored run's ID.
+// resolve turns "latest" into the newest stored run's ID, and accepts a
+// run ID only if the run belongs to the store of the repository named in
+// the call.
 func (s *server) resolve(dir, id string) (string, error) {
 	if id != "latest" {
+		if d, ok := s.m.storeOf(id); ok {
+			if d != dir {
+				return "", fmt.Errorf("unknown run %q in this repository", id)
+			}
+			return id, nil
+		}
+		if _, err := (&store.Store{Dir: dir}).Load(id); err != nil {
+			return "", fmt.Errorf("unknown run %q in this repository", id)
+		}
 		return id, nil
 	}
 	e, err := (&store.Store{Dir: dir}).Load("latest")

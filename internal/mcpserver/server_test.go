@@ -176,3 +176,24 @@ func TestGetEvidenceDoesNotFollowSymlinks(t *testing.T) {
 		t.Fatalf("get_evidence returned the symlink target: %v", res.Content)
 	}
 }
+
+// get_run and get_evidence answer only for runs of the repository named in
+// the call.
+func TestRunsAreScopedToTheirRepository(t *testing.T) {
+	cs := connect(t, survivorRun(0))
+	a, b := gitRepo(t), gitRepo(t)
+	res, out := call(t, cs, "verify", map[string]any{"repo": a, "wait_seconds": 10})
+	if res.IsError || out["status"] != "complete" {
+		t.Fatalf("verify = %v %v", res.Content, out)
+	}
+	id := out["run_id"].(string)
+	for _, tool := range []string{"get_run", "get_evidence"} {
+		res, out := call(t, cs, tool, map[string]any{"repo": b, "run_id": id})
+		if !res.IsError {
+			t.Errorf("%s answered for another repository's run: %v", tool, out)
+		}
+		if res, _ := call(t, cs, tool, map[string]any{"repo": a, "run_id": id}); res.IsError {
+			t.Errorf("%s refused the run's own repository: %v", tool, res.Content)
+		}
+	}
+}

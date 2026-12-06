@@ -97,7 +97,13 @@ comment_case comment-new ''
 grep -q '^api repos/o/r/issues/7/comments -F body=@' "$tmp/comment-new.gh" || fail "comment-new: no new comment posted: $(cat "$tmp/comment-new.gh")"
 grep -qx '<!-- trysquare -->' "$tmp/comment-new.gh.body" || fail "comment-new: body lacks the marker"
 grep -q 'trysquare: pass' "$tmp/comment-new.gh.body" || fail "comment-new: body lacks the report"
-grep -q 'user.type == "Bot"' "$tmp/comment-new.gh" || fail "comment-new: lookup does not keep to bot comments"
+# The lookup edits only comments posted by the workflow token's bot that
+# start with the marker: not a human's, not another app's.
+filter=$(sed -n 's/.* --jq \(.*\)$/\1/p' "$tmp/comment-new.gh")
+if command -v jq >/dev/null; then
+	got=$(printf '%s' '[{"id":1,"user":{"type":"Bot","login":"other-app[bot]"},"body":"<!-- trysquare -->\nx"},{"id":2,"user":{"type":"User","login":"someone"},"body":"<!-- trysquare -->\nx"},{"id":3,"user":{"type":"Bot","login":"github-actions[bot]"},"body":"hello"},{"id":4,"user":{"type":"Bot","login":"github-actions[bot]"},"body":"<!-- trysquare -->\nx"}]' | jq -r "$filter")
+	[[ "$got" == "4" ]] || fail "comment lookup selects \"$got\", want only 4 (github-actions[bot] with the marker); filter: $filter"
+fi
 comment_case comment-edit $'42\n99'
 grep -q '^api -X PATCH repos/o/r/issues/comments/42 -F body=@' "$tmp/comment-edit.gh" || fail "comment-edit: marked comment 42 not edited: $(cat "$tmp/comment-edit.gh")"
 if grep -q 'issues/7/comments -F' "$tmp/comment-edit.gh"; then fail "comment-edit: posted a second comment"; fi

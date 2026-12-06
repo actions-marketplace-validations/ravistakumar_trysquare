@@ -31,7 +31,9 @@ func (r *run) verify(ctx context.Context) error {
 	r.files = map[string][]byte{}
 	fp := e.Head.Fingerprint
 	e.Key = evidence.RunKey{Fingerprint: fp, BaseSHA: e.Base.SHA, ConfigDigest: e.ConfigDigest, Options: r.optionsKey()}
-	if found, ok := st.Find(e.Key); ok {
+	// In place (as in CI), the tests run in the checkout and could have
+	// written a run for a later tree into the store, so none is reused.
+	if found, ok := st.Find(e.Key); ok && !r.o.InPlace {
 		r.o.Progress(Progress{Stage: "reuse", Message: "reused run " + found.RunID})
 		r.e = found
 		return nil
@@ -158,7 +160,8 @@ func trustStore(ctx context.Context, repo gitx.Repo, dir string) error {
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return nil // outside the repository
 	}
-	out, err := repo.Git(ctx, "ls-files", "-z", "--", rel)
+	// icase: on a case-insensitive file system .TrySquare is this directory.
+	out, err := repo.Git(ctx, "ls-files", "-z", "--", ":(icase)"+filepath.ToSlash(rel))
 	if err != nil {
 		return err
 	}

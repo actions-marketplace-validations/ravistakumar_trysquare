@@ -47,6 +47,11 @@ type job struct {
 	subs     map[int]chan pipeline.Progress
 }
 
+// maxRunning is how many runs may be in progress at once. Each runs go test
+// in the background, so a client must not be able to start them without
+// limit.
+const maxRunning = 2
+
 // Manager runs verifications in the background, on its own context, so a
 // cancelled or timed-out tool call leaves the run going. The same tree is
 // never verified twice at once.
@@ -94,6 +99,15 @@ func (m *Manager) Start(o pipeline.Options) (State, error) {
 	m.stores[dir] = true
 	if j, ok := m.keys[key]; ok && j.reusable() {
 		return j.state(), nil
+	}
+	running := 0
+	for id, j := range m.jobs {
+		if id == j.id && j.finished.IsZero() {
+			running++
+		}
+	}
+	if running >= maxRunning {
+		return State{}, fmt.Errorf("%d runs are in progress; wait for one with get_run before starting another", running)
 	}
 	o.RunID = store.NewRunID(m.now(), fp)
 	for m.jobs[o.RunID] != nil {

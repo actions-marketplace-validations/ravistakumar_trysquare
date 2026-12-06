@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"fmt"
 	"errors"
 	"path/filepath"
 	"strings"
@@ -228,5 +229,34 @@ func TestPanicFailsTheRun(t *testing.T) {
 	st, err = m.Wait(context.Background(), st.RunID, 5*time.Second)
 	if err != nil || st.Status != "failed" || !strings.Contains(st.Err, "index out of range") {
 		t.Fatalf("Wait = %+v, %v; want failed with the panic", st, err)
+	}
+}
+
+// A client cannot start runs without limit: each runs go test in the
+// background, so only maxRunning may be in progress at once.
+func TestStartLimitsRunsInProgress(t *testing.T) {
+	f := &fake{release: make(chan struct{}), ctxSeen: make(chan context.Context, 16)}
+	m := NewManager(context.Background(), f.run)
+	r := repo(t)
+	o := opts(r, t)
+	var ids []string
+	for i := 0; i < maxRunning; i++ {
+		o.Base = fmt.Sprintf("base%d", i)
+		st, err := m.Start(o)
+		if err != nil {
+			t.Fatalf("start %d: %v", i, err)
+		}
+		ids = append(ids, st.RunID)
+	}
+	o.Base = "one-more"
+	if _, err := m.Start(o); err == nil || !strings.Contains(err.Error(), "in progress") {
+		t.Fatalf("Start beyond the limit = %v, want an error", err)
+	}
+	close(f.release)
+	for _, id := range ids {
+		m.Wait(context.Background(), id, 5*time.Second)
+	}
+	if _, err := m.Start(o); err != nil {
+		t.Fatalf("Start after runs finished: %v", err)
 	}
 }

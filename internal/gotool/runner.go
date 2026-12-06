@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -36,7 +37,30 @@ func (r Runner) cmd(args []string) (procx.Cmd, error) {
 	if bin == "" {
 		bin = "go"
 	}
-	return procx.Cmd{Name: bin, Args: args, Dir: dir, Env: r.Env}, nil
+	env := r.Env
+	if env == nil {
+		env = os.Environ()
+	}
+	return procx.Cmd{Name: bin, Args: args, Dir: dir, Env: hideCIControls(env)}, nil
+}
+
+// hideCIControls drops what lets code under test steer a CI job: the GitHub
+// Actions command files (step outputs, summary, later steps' environment
+// and PATH) and the runner's ACTIONS_* service tokens and URLs. The tests
+// still run with the user's permissions; this only keeps them from
+// rewriting trysquare's own outputs through the runner.
+func hideCIControls(env []string) []string {
+	out := make([]string, 0, len(env))
+	for _, kv := range env {
+		k, _, _ := strings.Cut(kv, "=")
+		switch {
+		case k == "GITHUB_OUTPUT", k == "GITHUB_ENV", k == "GITHUB_PATH", k == "GITHUB_STATE", k == "GITHUB_STEP_SUMMARY":
+		case strings.HasPrefix(k, "ACTIONS_"):
+		default:
+			out = append(out, kv)
+		}
+	}
+	return out
 }
 
 // Test runs `go test -json <args>` and returns its events, how it ended and

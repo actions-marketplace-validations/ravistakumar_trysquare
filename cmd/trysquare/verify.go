@@ -61,10 +61,9 @@ func cmdVerify(args []string, stdout, stderr io.Writer) int {
 		return toolError(stderr, err)
 	}
 	reportPath := filepath.Join((&store.Store{Dir: dir}).RunDir(e.RunID), "report.md")
-	md, err := (&store.Store{Dir: dir}).ReadRunFile(e.RunID, "report.md")
-	if err != nil {
-		md = []byte(report.Markdown(e))
-	}
+	// Rendered from the evidence in hand, not read back from the store,
+	// which the tests could write to when they run in place.
+	md := []byte(report.Markdown(e))
 	if reused {
 		// Say so under the heading: the stored report keeps the original
 		// run's header, including how it named the base.
