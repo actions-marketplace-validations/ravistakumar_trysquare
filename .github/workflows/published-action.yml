@@ -1,0 +1,74 @@
+name: published-action
+
+# Runs the action as users get it: ravistakumar/trysquare@v0 with the
+# default version (latest), which downloads the latest release's binary and
+# checks it against checksums.txt. The ci workflow tests the action from
+# this checkout instead (uses: ./ with version: source).
+#
+# @v0 is this repository's own moving major tag, used here on purpose
+# (pinning it to a commit would test something else). The job has a
+# read-only token and posts no comment.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1' # weekly, to notice a broken release or tag
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Pick the base
+        id: base
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # A push compares with the commit before it; a scheduled or manual
+          # run with the parent of HEAD.
+          if [[ -n "$BEFORE" && "$BEFORE" != 0000000000000000000000000000000000000000 ]] &&
+            git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "sha=$BEFORE" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$(git rev-parse HEAD~1)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: ravistakumar/trysquare@v0
+        id: trysquare
+        with:
+          base: ${{ steps.base.outputs.sha }}
+          args: --max-mutants 5
+          comment: 'false'
+
+      - name: Check what the action did
+        env:
+          VERDICT: ${{ steps.trysquare.outputs.verdict }}
+          STATUS: ${{ steps.trysquare.outputs.status }}
+          RUN_ID: ${{ steps.trysquare.outputs.run-id }}
+          REPORT: ${{ steps.trysquare.outputs.report-path }}
+        run: |
+          set -u
+          v=$(trysquare version)
+          echo "$v"
+          [[ "$v" =~ ^trysquare\ v[0-9]+\.[0-9]+\.[0-9]+ ]] || { echo "::error::installed binary reports '$v', want a release version"; exit 1; }
+          [[ "$VERDICT" =~ ^(pass|warn|fail)$ ]] || { echo "::error::verdict output is '$VERDICT'"; exit 1; }
+          [[ "$STATUS" == complete ]] || { echo "::error::status output is '$STATUS', want complete"; exit 1; }
+          [[ "$RUN_ID" == run_* ]] || { echo "::error::run-id output is '$RUN_ID'"; exit 1; }
+          test -s "$REPORT" || { echo "::error::no report at '$REPORT'"; exit 1; }
+          grep -q '^## trysquare: ' "$REPORT"
