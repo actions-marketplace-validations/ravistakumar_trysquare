@@ -24,17 +24,18 @@ differ from run to run.
 You need Go 1.25 or later and git, on Linux or macOS.
 
 ```bash
-git clone https://github.com/ravistakumar/trysquare
-cd trysquare
-go install ./cmd/trysquare
+go install github.com/ravistakumar/trysquare/cmd/trysquare@latest
 ```
 
 `go install` puts the binary in `$(go env GOBIN)` if that is set, otherwise
 in `$(go env GOPATH)/bin` (usually `~/go/bin`); that directory must be on
-your `PATH`. A binary built from source reports its version
-as `dev`. Once the first release is tagged, `go install
-github.com/ravistakumar/trysquare/cmd/trysquare@latest` and the release
-archives will work too.
+your `PATH`. Prebuilt binaries for Linux and macOS on amd64 and arm64, with
+checksums and build provenance, are on the
+[releases page](https://github.com/ravistakumar/trysquare/releases); the
+[README](../README.md#install) shows how to download and check one.
+
+`trysquare version` reports the release, such as `v0.1.0`. A binary built
+from a clone (`go install ./cmd/trysquare`) reports `dev`.
 
 ## `trysquare verify`
 

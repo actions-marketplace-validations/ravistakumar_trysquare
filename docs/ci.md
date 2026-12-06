@@ -36,19 +36,20 @@ jobs:
 
 The same file is in [examples/github-workflow.yml](../examples/github-workflow.yml).
 
-> **Before the first release.** `@v0` and the default `version: latest`
-> need a tagged release, and there is none yet. Until then, point at `main`
-> and build from source:
->
-> ```yaml
->       - uses: ravistakumar/trysquare@main
->         with:
->           version: source
-> ```
->
-> Without that, the install step stops with a message like: `no trysquare
-> release latest with trysquare_linux_amd64.tar.gz at …; check the version
-> input, or use 'version: source' to build from the action's checkout`.
+`@v0` follows the latest v0.x release, and the default `version: latest`
+installs the latest release's binary, checked against its `checksums.txt`.
+To pin one release exactly, pin the action to that release's commit and
+its binary to the same tag:
+
+```yaml
+      - uses: ravistakumar/trysquare@<commit of v0.1.0>   # v0.1.0
+        with:
+          version: v0.1.0
+```
+
+`git ls-remote https://github.com/ravistakumar/trysquare refs/tags/v0.1.0`
+prints the commit. Tools such as Dependabot can keep a pinned commit up to
+date.
 
 ## What it posts
 

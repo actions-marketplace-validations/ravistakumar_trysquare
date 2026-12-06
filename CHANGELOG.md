@@ -6,7 +6,9 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
-First public version, planned as v0.1.0.
+## [0.1.0] - YYYY-MM-DD
+
+First public version.
 
 ### Added
 
@@ -53,3 +55,6 @@ First public version, planned as v0.1.0.
   `-` is refused.
 - SECURITY.md now describes the trust model: trysquare is not a sandbox,
   and in CI a pull request controls its own job.
+
+[Unreleased]: https://github.com/ravistakumar/trysquare/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/ravistakumar/trysquare/releases/tag/v0.1.0

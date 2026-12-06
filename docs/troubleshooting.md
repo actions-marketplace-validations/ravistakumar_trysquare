@@ -95,7 +95,7 @@ mutation for a quick loop (`--no-mutation`), or exclude generated code with
 
 | Symptom | Cause and fix |
 |---|---|
-| `no trysquare release latest with trysquare_linux_amd64.tar.gz …` | No release is tagged yet. Use `uses: ravistakumar/trysquare@main` with `version: source`; see [ci.md](ci.md). |
+| `no trysquare release v0.9.9 with trysquare_linux_amd64.tar.gz …` | No published release has that tag. Check the `version` input against the [releases](https://github.com/ravistakumar/trysquare/releases), or use `version: source` to build from the action's checkout. |
 | No comment on the pull request | The workflow lacks `permissions: pull-requests: write`, or the pull request comes from a fork (fork pull requests get a read-only token; the job summary says the comment was skipped). |
 | A new comment on every push | The comment was posted with a personal token. The action only edits a comment by `github-actions[bot]` (the default `GITHUB_TOKEN`) that starts with `<!-- trysquare -->`. |
 | The trend row is missing | The cache had no earlier run for this branch, as on a pull request's first push. |

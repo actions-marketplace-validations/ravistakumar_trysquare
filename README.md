@@ -60,22 +60,46 @@ This is real output
 from the [demo](examples/demo), which you can run yourself in under a
 minute.
 
-## Quick start
+## Install
 
-You need Go 1.25 or later and git, on Linux or macOS.
+Linux or macOS. trysquare runs your tests, so it needs git and Go 1.25 or
+later either way.
+
+With Go:
 
 ```bash
-git clone https://github.com/ravistakumar/trysquare
-cd trysquare
-make demo                     # the story above, in a temporary repo
-go install ./cmd/trysquare    # installs into Go's bin directory
+go install github.com/ravistakumar/trysquare/cmd/trysquare@latest
 ```
 
-If `trysquare` is then not found, add that directory to your `PATH`: it is
-`$(go env GOBIN)` when that is set, otherwise `$(go env GOPATH)/bin`, for
+If `trysquare` is then not found, add Go's bin directory to your `PATH`: it
+is `$(go env GOBIN)` when that is set, otherwise `$(go env GOPATH)/bin`, for
 example `export PATH="$PATH:$(go env GOPATH)/bin"`.
 
-Then, in your own Go repository, on a branch or with uncommitted changes:
+Or a prebuilt binary from the [releases](https://github.com/ravistakumar/trysquare/releases),
+checked against the release's checksums:
+
+```bash
+version=v0.1.0
+os=$(uname -s | tr '[:upper:]' '[:lower:]')
+arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+url=https://github.com/ravistakumar/trysquare/releases/download/$version
+curl -fsSLO "$url/trysquare_${os}_${arch}.tar.gz"
+curl -fsSLO "$url/checksums.txt"
+shasum -a 256 --ignore-missing -c checksums.txt
+tar -xzf "trysquare_${os}_${arch}.tar.gz" trysquare
+sudo install trysquare /usr/local/bin/    # or any directory on your PATH
+```
+
+Each archive also has a signed build provenance record; with the GitHub CLI,
+`gh attestation verify trysquare_${os}_${arch}.tar.gz --repo ravistakumar/trysquare`
+checks that it was built by this repository's release workflow.
+
+To see it work first, `git clone https://github.com/ravistakumar/trysquare`
+and run `make demo` in the clone: the story above, in a temporary repo.
+
+## Quick start
+
+In your own Go repository, on a branch or with uncommitted changes:
 
 ```bash
 trysquare verify                 # full check, with mutation testing
@@ -106,10 +130,20 @@ Setup for other clients and a recorded session: [docs/mcp.md](docs/mcp.md).
 ## Put it in CI
 
 ```yaml
-      - uses: ravistakumar/trysquare@main   # @v0 once the first release is tagged
-        with:
-          version: source                    # build from source until then
+      - uses: ravistakumar/trysquare@v0
 ```
+
+`@v0` follows the latest v0.x release. To pin one release exactly, use its
+commit and its binary:
+
+```yaml
+      - uses: ravistakumar/trysquare@<commit of v0.1.0>   # v0.1.0
+        with:
+          version: v0.1.0
+```
+
+`git ls-remote https://github.com/ravistakumar/trysquare refs/tags/v0.1.0`
+prints that commit.
 
 The action writes the report to the job summary, keeps one sticky comment
 on the pull request up to date, uploads the evidence bundle, and compares
@@ -155,7 +189,7 @@ Every stage, the mutation operators, statuses, verdicts and known limits:
 
 ## Project status
 
-v0.1, not yet released: install from source as above. What has been checked:
+v0.1.0 is the first release. What has been checked:
 
 - `go vet`, `go test -race ./...` and the action's script tests, on macOS
   and on Linux in CI.
@@ -166,10 +200,13 @@ v0.1, not yet released: install from source as above. What has been checked:
   evidence artifact, and trend restored from the cache.
 - The MCP server, through a scripted MCP client, and registration with
   `claude mcp add`.
+- The release archives: built by the release workflow, checked against
+  their checksums and the version they report, and installed by the
+  action's tests; `go install` of a tagged version, through a local module
+  proxy.
 
-Not checked yet: a tagged release and its binaries (`version: latest`,
-`@v0`), pull requests from forks on real runners, and the MCP setup in
-Codex, Gemini CLI and Cursor.
+Not checked yet: pull requests from forks on real runners, and the MCP
+setup in Codex, Gemini CLI and Cursor.
 
 ## Contributing
 
