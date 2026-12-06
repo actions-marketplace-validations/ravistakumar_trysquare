@@ -10,3 +10,6 @@
 .DS_Store
 *.pem
 *.key
+
+# Launch drafts; private, never published.
+LAUNCH.md
