@@ -13,3 +13,6 @@
 
 # Launch drafts; private, never published.
 LAUNCH.md
+
+# Release note drafts; pasted into the GitHub release, never committed.
+RELEASE_NOTES_*.md
