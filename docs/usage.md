@@ -367,6 +367,48 @@ base 1a17d78 (main) → head 1a17d78 (dirty) · 1 file, +1 −3 · complete in 1
 
 New failures are run once more, to label flaky tests.
 
+### A new test that asserts nothing
+
+A test that only calls the code passes whatever the code returns. Here a
+change adds `Discount` and a test that logs its result but checks nothing:
+
+```go
+func TestDiscount(t *testing.T) {
+	got := Discount(1000, 15)
+	t.Logf("Discount(1000, 15) = %d", got)
+}
+```
+
+trysquare reports it as a warning, next to the mutant it let survive:
+
+```text
+$ trysquare verify
+## trysquare: warn, 1 place to look first
+base 42eda13 (main) → head 42eda13 (dirty) · 2 files, +13 −0 · complete in 4s
+…
+### Why warn
+- **warn:** 1 new test asserts nothing.
+- **warn:** 1 surviving mutant on changed lines.
+…
+<details><summary>Test changes</summary>
+
+- asserts nothing: price/discount_test.go:5 TestDiscount
+- added: example.com/shop/price TestDiscount
+…
+```
+
+`evidence.json` lists them under `new_tests_without_assertions`, with path,
+test name and line.
+
+A new `Test…` function counts as asserting when it, a subtest written
+inline, or a helper in the same file calls `Error`, `Errorf`, `Fatal`,
+`Fatalf`, `Fail` or `FailNow` on its testing value, or calls `assert.…` or
+`require.…`. A test that hands its testing value to anything else (a helper
+in another file, `gomock.NewController(t)`, `t.Run` with a named function)
+may assert there, so it is not reported. Fuzz tests, benchmarks and examples
+are not checked. This is a warning only; no `fail_on` setting turns it into
+a failure.
+
 ### A tree that changes during the run
 
 If files change while trysquare is running, for example because an agent
@@ -548,6 +590,10 @@ base fc49a02 (main) → head 453fbc9 · 2 files, +10 −7 · complete in 1s
 ```
 
 `--json` says the same with `"reused": true`.
+
+With `--in-place`, as in CI, runs are never reused and cached base results
+are not read: the tests under check share the directory with the store and
+could have written them.
 
 `--series`, `--in-place`, `--summary-file` and `--repo` do not count as
 different options, and a reused run keeps its original series and base

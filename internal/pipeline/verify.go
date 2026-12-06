@@ -347,12 +347,10 @@ func (r *run) baseSuite(ctx context.Context, ws *golang.Workspace, pkgs []string
 }
 
 // scanTests compares the changed test files with the base to find tests
-// that were removed, weakened, skipped or rewritten, and changed test data.
+// that were removed, weakened, skipped or rewritten, and changed test data,
+// and new tests that assert nothing.
 func (r *run) scanTests(ctx context.Context, headDir string) error {
 	e := r.e
-	if e.Base.Kind == evidence.BaseEmpty {
-		return nil // nothing pre-existed
-	}
 	var base, head []testscan.TestFunc
 	var testdata []evidence.FileChange
 	var unreadable []string
@@ -364,7 +362,7 @@ func (r *run) scanTests(ctx context.Context, headDir string) error {
 		if !strings.HasSuffix(f.Path, "_test.go") && !strings.HasSuffix(f.OldPath, "_test.go") {
 			continue
 		}
-		if f.Status != evidence.StatusAdded {
+		if f.Status != evidence.StatusAdded && e.Base.Kind != evidence.BaseEmpty {
 			old := f.Path
 			if f.OldPath != "" {
 				old = f.OldPath
@@ -399,6 +397,9 @@ func (r *run) scanTests(ctx context.Context, headDir string) error {
 	}
 	if edits := testscan.Compare(base, head, testdata); len(edits) > 0 {
 		e.TestEdits = edits
+	}
+	if u := testscan.WithoutAssertions(base, head); len(u) > 0 {
+		e.Unasserted = u
 	}
 	return nil
 }

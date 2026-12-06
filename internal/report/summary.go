@@ -109,6 +109,9 @@ func TestChanges(e *evidence.Evidence) []string {
 	for _, ed := range e.TestEdits {
 		out = append(out, "edited: "+editText(ed))
 	}
+	for _, u := range e.Unasserted {
+		out = append(out, fmt.Sprintf("asserts nothing: %s:%d %s", u.Path, u.Line, u.Test))
+	}
 	if s := e.Suite; s != nil {
 		refs("still failing", s.StillFailing)
 		refs("flaky", s.Flaky)

@@ -201,3 +201,16 @@ func TestPolicyFrom(t *testing.T) {
 		t.Fatalf("default policy %+v, want zero", p)
 	}
 }
+
+func TestDecideNewTestsWithoutAssertions(t *testing.T) {
+	e := clean()
+	e.Unasserted = []evidence.TestAt{{Path: "a_test.go", Test: "TestA", Line: 3}, {Path: "a_test.go", Test: "TestB", Line: 9}}
+	v := Decide(e, Policy{})
+	if v.Result != evidence.ResultWarn || len(v.Reasons) != 1 {
+		t.Fatalf("verdict %+v, want one warning", v)
+	}
+	r := v.Reasons[0]
+	if r.Code != "tests_without_assertions" || r.Message != "2 new tests assert nothing." {
+		t.Fatalf("reason %+v", r)
+	}
+}

@@ -300,6 +300,13 @@ type TestEdit struct {
 	AssertionsAfter  int      `json:"assertions_after"`
 }
 
+// TestAt names a test function and where it is declared.
+type TestAt struct {
+	Path string `json:"path"`
+	Test string `json:"test"`
+	Line int    `json:"line"`
+}
+
 // FileCoverage is how many changed lines of a file tests executed.
 type FileCoverage struct {
 	Path         string      `json:"path"`
@@ -451,25 +458,27 @@ type ToolInfo struct {
 
 // Evidence is the full record of one run.
 type Evidence struct {
-	Schema       string            `json:"schema"`
-	RunID        string            `json:"run_id"`
-	Series       string            `json:"series"`
-	Key          RunKey            `json:"key"`
-	Tool         ToolInfo          `json:"tool"`
-	StartedAt    time.Time         `json:"started_at"`
-	FinishedAt   time.Time         `json:"finished_at"`
-	Base         Base              `json:"base"`
-	Head         Head              `json:"head"`
-	ConfigDigest string            `json:"config_digest"`
-	ConfigSource string            `json:"config_source"` // base, head or default
-	Changes      ChangeSet         `json:"changes"`
-	Risk         Risk              `json:"risk"`
-	Suite        *SuiteDiff        `json:"suite,omitempty"`
-	TestEdits    []TestEdit        `json:"test_edits,omitempty"`
-	Coverage     []FileCoverage    `json:"coverage,omitempty"`
-	Mutation     *Mutation         `json:"mutation,omitempty"`
-	Trend        *Trend            `json:"trend,omitempty"`
-	Verdict      Verdict           `json:"verdict"`
-	NotChecked   []string          `json:"not_checked,omitempty"`
-	Files        map[string]string `json:"files,omitempty"` // bundle file -> "sha256:<hex>"
+	Schema       string     `json:"schema"`
+	RunID        string     `json:"run_id"`
+	Series       string     `json:"series"`
+	Key          RunKey     `json:"key"`
+	Tool         ToolInfo   `json:"tool"`
+	StartedAt    time.Time  `json:"started_at"`
+	FinishedAt   time.Time  `json:"finished_at"`
+	Base         Base       `json:"base"`
+	Head         Head       `json:"head"`
+	ConfigDigest string     `json:"config_digest"`
+	ConfigSource string     `json:"config_source"` // base, head or default
+	Changes      ChangeSet  `json:"changes"`
+	Risk         Risk       `json:"risk"`
+	Suite        *SuiteDiff `json:"suite,omitempty"`
+	TestEdits    []TestEdit `json:"test_edits,omitempty"`
+	// Unasserted lists tests the change adds that assert nothing.
+	Unasserted []TestAt          `json:"new_tests_without_assertions,omitempty"`
+	Coverage   []FileCoverage    `json:"coverage,omitempty"`
+	Mutation   *Mutation         `json:"mutation,omitempty"`
+	Trend      *Trend            `json:"trend,omitempty"`
+	Verdict    Verdict           `json:"verdict"`
+	NotChecked []string          `json:"not_checked,omitempty"`
+	Files      map[string]string `json:"files,omitempty"` // bundle file -> "sha256:<hex>"
 }

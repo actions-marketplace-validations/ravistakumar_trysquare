@@ -110,7 +110,8 @@ in `AGENTS.md` or `CLAUDE.md`:
    the pull request description.
 
 Editing, skipping or removing existing tests to make a run pass does not
-work: those edits are detected and listed for the reviewer.
+work: those edits are detected and listed for the reviewer. Neither does
+adding a test that asserts nothing: it is reported too.
 
 A quick check without mutation testing: pass `"no_mutation": true` to
 `verify`.
@@ -191,7 +192,7 @@ the repository path is shown as `/path/to/app`.
     "content": [
       {
         "type": "text",
-        "text": "unknown run \"run_nope\""
+        "text": "unknown run \"run_nope\" in this repository"
       }
     ],
     "isError": true

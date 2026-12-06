@@ -338,3 +338,24 @@ func TestRelativeStoreDirRunsTests(t *testing.T) {
 		t.Fatalf("got no head test results with a relative store; suite %+v, not checked %v", e.Suite, e.NotChecked)
 	}
 }
+
+// A test the change adds that asserts nothing is reported, with or without
+// a base commit.
+func TestVerifyFlagsNewTestWithoutAssertions(t *testing.T) {
+	hollow := "package calc\n\nimport \"testing\"\n\nfunc TestAddRuns(t *testing.T) {\n\tt.Log(Add(1, 2))\n}\n"
+	for _, withBase := range []bool{true, false} {
+		r := calcRepo(t)
+		if withBase {
+			r.Commit(t, "base")
+		}
+		r.Write(t, "more_test.go", hollow)
+		e := verify(t, r)
+		want := []evidence.TestAt{{Path: "more_test.go", Test: "TestAddRuns", Line: 5}}
+		if !reflect.DeepEqual(e.Unasserted, want) {
+			t.Fatalf("base %v: unasserted %+v, want %+v", withBase, e.Unasserted, want)
+		}
+		if !hasReason(e, "tests_without_assertions") || e.Verdict.Result != evidence.ResultWarn {
+			t.Fatalf("base %v: verdict %+v, want warn with tests_without_assertions", withBase, e.Verdict)
+		}
+	}
+}

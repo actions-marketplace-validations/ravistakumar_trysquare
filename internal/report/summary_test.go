@@ -74,3 +74,15 @@ func TestClean(t *testing.T) {
 		t.Errorf("Clean = %q", got)
 	}
 }
+
+func TestTestChangesListNewTestsWithoutAssertions(t *testing.T) {
+	e := warnFull()
+	e.Unasserted = []evidence.TestAt{{Path: "calc/more_test.go", Test: "TestAddRuns", Line: 5}}
+	found := false
+	for _, c := range TestChanges(e) {
+		found = found || c == "asserts nothing: calc/more_test.go:5 TestAddRuns"
+	}
+	if !found {
+		t.Fatalf("test changes %q lack the new test without assertions", TestChanges(e))
+	}
+}

@@ -210,3 +210,74 @@ func TestCompareWeakenedHelper(t *testing.T) {
 		t.Fatalf("got %v, want %v", got, want)
 	}
 }
+
+// A test the change adds that asserts nothing passes whatever the code
+// does. A test that hands its testing value to another function (a helper
+// in another file, gomock, a suite runner) may assert there, so it is not
+// reported.
+func TestWithoutAssertions(t *testing.T) {
+	base := inv(t, "calc_test.go", baseSrc)
+	head := inv(t, "calc_test.go", baseSrc+`
+func TestHollow(t *testing.T) {
+	_ = Add(1, 2)
+	t.Log("ran")
+}
+
+func TestBlank(_ *testing.T) { Add(1, 2) }
+
+func TestSubtestOnlyLogs(t *testing.T) {
+	t.Run("one", func(t *testing.T) { t.Log(Add(1, 1)) })
+}
+
+func TestSubtestAsserts(t *testing.T) {
+	t.Run("one", func(t *testing.T) {
+		if Add(1, 1) != 2 {
+			t.Error("1+1")
+		}
+	})
+}
+
+func TestOtherFileHelper(t *testing.T) { checkAdd(t, 1, 1, 2) }
+
+func TestNamedSubtest(t *testing.T) { t.Run("one", subtest) }
+
+func TestSameFileHelper(t *testing.T) { mustAdd(t) }
+
+func TestSameFileWrapper(t *testing.T) { wrap(t) }
+
+func TestSameFileHollowHelper(t *testing.T) { logOnly(t) }
+
+func TestAssertLib(t *testing.T) { assert.Equal(t, 2, Add(1, 1)) }
+
+func BenchmarkAdd(b *testing.B) {
+	for i := 0; i < b.N; i++ {
+		Add(1, 2)
+	}
+}
+
+func FuzzAdd(f *testing.F) { f.Fuzz(func(t *testing.T, a int) { Add(a, a) }) }
+
+func ExampleSub() {}
+
+func mustAdd(t *testing.T) {
+	if Add(1, 1) != 2 {
+		t.Fatal("1+1")
+	}
+}
+
+func wrap(t *testing.T) { checkAdd(t, 1, 1, 2) }
+
+func logOnly(t *testing.T) { t.Log(Add(1, 1)) }
+`)
+	var got []string
+	for _, n := range WithoutAssertions(base, head) {
+		got = append(got, n.Test)
+	}
+	want := []string{"TestBlank", "TestHollow", "TestSameFileHollowHelper", "TestSubtestOnlyLogs"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	if got := WithoutAssertions(base, base); len(got) != 0 {
+		t.Fatalf("pre-existing tests reported: %v", got)
+	}
+}

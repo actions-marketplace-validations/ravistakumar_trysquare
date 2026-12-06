@@ -36,7 +36,7 @@ var computed = map[string]bool{
 	"mutants_survived": true, "lines_uncovered": true, "risk_with_gaps": true,
 	"config_changed": true, "suppressions_added": true, "tool_errors": true,
 	"flaky_tests": true, "no_base": true, "mutation_skipped": true, "incomplete": true,
-	"build_broken_both": true, "not_evaluated": true,
+	"build_broken_both": true, "not_evaluated": true, "tests_without_assertions": true,
 }
 
 // ConfigPath is the config file, at the repository root.
@@ -129,6 +129,9 @@ func Decide(e *evidence.Evidence, p Policy) evidence.Verdict {
 	}
 	if n := len(e.TestEdits); n > 0 {
 		add("test_edits", sev(p.FailOnTestEdits), plural(n, "pre-existing test edited.", "pre-existing tests edited."))
+	}
+	if n := len(e.Unasserted); n > 0 {
+		add("tests_without_assertions", evidence.SeverityWarn, plural(n, "new test asserts", "new tests assert")+" nothing.")
 	}
 	survived := 0
 	if e.Mutation != nil {

@@ -28,6 +28,10 @@ type TestFunc struct {
 	BodyHash   string
 	Assertions int
 	Skips      bool
+	// Delegates is set when the function hands its testing value to code
+	// this scan does not follow (a helper in another file, a library, a
+	// subtest given by name), which may assert.
+	Delegates bool
 }
 
 var testKinds = []struct{ prefix, kind string }{
@@ -95,11 +99,21 @@ func testingNames(ft *ast.FuncType) map[string]bool {
 	return names
 }
 
+// scanned is what scan finds in one function body.
+type scanned struct {
+	assertions int
+	skips      bool
+	calls      map[string]int  // calls to plain functions, by name
+	passes     map[string]bool // plain functions given a testing value
+	elsewhere  bool            // a testing value given to anything else
+}
+
 // scan counts assertions and skips in body: calls on the testing values
 // (including those of subtest closures) and assert/require calls. It also
-// counts calls to each same-file helper.
-func scan(body *ast.BlockStmt, names map[string]bool) (assertions int, skips bool, calls map[string]int) {
-	calls = map[string]int{}
+// counts calls to each same-file helper, and notes where the testing values
+// are handed on.
+func scan(body *ast.BlockStmt, names map[string]bool) scanned {
+	r := scanned{calls: map[string]int{}, passes: map[string]bool{}}
 	ast.Inspect(body, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncLit:
@@ -107,27 +121,46 @@ func scan(body *ast.BlockStmt, names map[string]bool) (assertions int, skips boo
 				names[k] = true
 			}
 		case *ast.CallExpr:
+			passed := false
+			for _, a := range n.Args {
+				if id, ok := a.(*ast.Ident); ok && names[id.Name] {
+					passed = true
+				}
+			}
 			switch fun := n.Fun.(type) {
 			case *ast.Ident:
-				calls[fun.Name]++
+				r.calls[fun.Name]++
+				if passed {
+					r.passes[fun.Name] = true
+				}
 			case *ast.SelectorExpr:
 				x, ok := fun.X.(*ast.Ident)
+				onT := ok && names[x.Name]
+				if passed && !onT {
+					r.elsewhere = true
+				}
+				// t.Run("name", fn) runs a subtest this scan cannot see.
+				if onT && fun.Sel.Name == "Run" && len(n.Args) == 2 {
+					if _, lit := n.Args[1].(*ast.FuncLit); !lit {
+						r.elsewhere = true
+					}
+				}
 				if !ok {
 					break
 				}
 				switch {
 				case x.Name == "assert" || x.Name == "require":
-					assertions++
-				case names[x.Name] && assertMethods[fun.Sel.Name]:
-					assertions++
-				case names[x.Name] && skipMethods[fun.Sel.Name]:
-					skips = true
+					r.assertions++
+				case onT && assertMethods[fun.Sel.Name]:
+					r.assertions++
+				case onT && skipMethods[fun.Sel.Name]:
+					r.skips = true
 				}
 			}
 		}
 		return true
 	})
-	return assertions, skips, calls
+	return r
 }
 
 // bodyHash hashes the printed body, which carries no comments (the file is
@@ -155,9 +188,8 @@ func Inventory(path string, src []byte) ([]TestFunc, error) {
 		return nil, err
 	}
 	type helper struct {
-		fn         *ast.FuncDecl
-		assertions int
-		skips      bool
+		fn *ast.FuncDecl
+		scanned
 	}
 	helpers := map[string]helper{}
 	var tests []*ast.FuncDecl
@@ -171,24 +203,27 @@ func Inventory(path string, src []byte) ([]TestFunc, error) {
 			continue
 		}
 		if names := testingNames(fn.Type); len(names) > 0 {
-			a, skips, _ := scan(fn.Body, names)
-			helpers[fn.Name.Name] = helper{fn, a, skips}
+			helpers[fn.Name.Name] = helper{fn, scan(fn.Body, names)}
 		}
 	}
 	var out []TestFunc
 	for _, fn := range tests {
 		names := testingNames(fn.Type)
-		a, skips, calls := scan(fn.Body, names)
-		for name, n := range calls {
+		sc := scan(fn.Body, names)
+		a, skips, delegates := sc.assertions, sc.skips, sc.elsewhere
+		for name, n := range sc.calls {
 			if h, ok := helpers[name]; ok {
 				a += h.assertions * n // one level: helpers of helpers are not followed
 				skips = skips || h.skips
+				delegates = delegates || h.delegates()
+			} else if sc.passes[name] {
+				delegates = true
 			}
 		}
 		out = append(out, TestFunc{
 			Path: path, Name: fn.Name.Name, Kind: kindOf(fn.Name.Name),
 			Line:     fset.PositionFor(fn.Pos(), false).Line,
-			BodyHash: bodyHash(fset, fn.Body), Assertions: a, Skips: skips,
+			BodyHash: bodyHash(fset, fn.Body), Assertions: a, Skips: skips, Delegates: delegates,
 		})
 	}
 	// Helpers are inventoried too, so a helper rewritten or weakened under
@@ -198,11 +233,15 @@ func Inventory(path string, src []byte) ([]TestFunc, error) {
 		out = append(out, TestFunc{
 			Path: path, Name: name, Kind: "helper",
 			Line:     fset.PositionFor(h.fn.Pos(), false).Line,
-			BodyHash: bodyHash(fset, h.fn.Body), Assertions: h.assertions, Skips: h.skips,
+			BodyHash: bodyHash(fset, h.fn.Body), Assertions: h.assertions, Skips: h.skips, Delegates: h.delegates(),
 		})
 	}
 	return out, nil
 }
+
+// delegates reports whether a helper hands its testing value on; helpers
+// of helpers are not followed, so any call that receives it counts.
+func (s scanned) delegates() bool { return s.elsewhere || len(s.passes) > 0 }
 
 func sortedNames[V any](m map[string]V) []string {
 	out := make([]string, 0, len(m))
@@ -210,6 +249,33 @@ func sortedNames[V any](m map[string]V) []string {
 		out = append(out, k)
 	}
 	sort.Strings(out)
+	return out
+}
+
+// WithoutAssertions lists the tests in head that are not in base (matched
+// by directory and name, as in Compare) and assert nothing: no failing
+// call on a testing value, in the test, its subtests or a same-file helper,
+// and no testing value handed to code that might assert. Such a test
+// passes unless the code panics. Fuzz tests, benchmarks and examples are
+// left out: they need not assert.
+func WithoutAssertions(base, head []TestFunc) []evidence.TestAt {
+	key := func(t TestFunc) string { return path.Dir(t.Path) + "\x00" + t.Name }
+	old := map[string]bool{}
+	for _, t := range base {
+		old[key(t)] = true
+	}
+	out := []evidence.TestAt{}
+	for _, t := range head {
+		if t.Kind == "test" && !old[key(t)] && t.Assertions == 0 && !t.Delegates {
+			out = append(out, evidence.TestAt{Path: t.Path, Test: t.Name, Line: t.Line})
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		return out[i].Test < out[j].Test
+	})
 	return out
 }
 
