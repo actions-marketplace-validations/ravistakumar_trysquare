@@ -115,3 +115,23 @@ func TestNotRunReasonsAreReported(t *testing.T) {
 		t.Fatalf("not-run reasons missing:\n%s", md)
 	}
 }
+
+// A base given as a SHA (as the GitHub Action passes it) is not repeated as
+// its own label.
+func TestBaseGivenAsSHAIsNotRepeated(t *testing.T) {
+	for _, c := range []struct {
+		ref, want, notWant string
+	}{
+		{"d9a77980fef4cf09abdca9fc2bd490835f8e1b2c", "base d9a7798 → head", "(d9a7798"},
+		{"d9a7798", "base d9a7798 → head", "(d9a7798"},
+		{"origin/main", "base d9a7798 (origin/main) → head", ""},
+	} {
+		e := warnFull()
+		e.Base.SHA = "d9a77980fef4cf09abdca9fc2bd490835f8e1b2c"
+		e.Base.Ref = c.ref
+		got := Markdown(e)
+		if !strings.Contains(got, c.want) || (c.notWant != "" && strings.Contains(got, c.notWant)) {
+			t.Errorf("ref %q: got header %q, want it to contain %q", c.ref, strings.SplitN(got, "\n", 3)[1], c.want)
+		}
+	}
+}

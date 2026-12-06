@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ravistakumar/trysquare/internal/testrepo"
 )
 
 func TestReportAndRuns(t *testing.T) {
@@ -62,5 +64,27 @@ func TestSurvivorsLabel(t *testing.T) {
 		if got := survivorsLabel(c.n); got != c.want {
 			t.Errorf("survivorsLabel(%d): got %q, want %q", c.n, got, c.want)
 		}
+	}
+}
+
+// runs reports survivors for a run that did mutation testing.
+func TestRunsListsSurvivors(t *testing.T) {
+	r := testrepo.New(t)
+	r.Write(t, "go.mod", "module example.com/shop\n\ngo 1.25\n")
+	r.Write(t, "shop.go", "package shop\n\nfunc AtLeast(n, min int) bool { return false }\n")
+	r.Commit(t, "base")
+	r.Write(t, "shop.go", "package shop\n\nfunc AtLeast(n, min int) bool {\n\treturn n >= min\n}\n")
+	r.Write(t, "shop_test.go", "package shop\n\nimport \"testing\"\n\nfunc TestAtLeast(t *testing.T) {\n\tif !AtLeast(5, 3) || AtLeast(1, 3) {\n\t\tt.Fatal(\"bad\")\n\t}\n}\n")
+	store := filepath.Join(t.TempDir(), "store")
+	var out, errb bytes.Buffer
+	if code := run([]string{"verify", "--repo", r.Dir, "--store", store}, &out, &errb); code != exitOK {
+		t.Fatalf("verify exit %d: %s", code, errb.String())
+	}
+	out.Reset()
+	if code := run([]string{"runs", "--repo", r.Dir, "--store", store}, &out, &errb); code != exitOK {
+		t.Fatalf("runs exit %d: %s", code, errb.String())
+	}
+	if got := strings.TrimSpace(out.String()); !strings.HasSuffix(got, "warn  complete  1 survivor") {
+		t.Fatalf("runs: got %q, want it to end with %q", got, "warn  complete  1 survivor")
 	}
 }

@@ -53,7 +53,9 @@ func runLine(e *evidence.Evidence) string {
 		base = "base: none (no commits to compare with)"
 	} else {
 		base = "base " + short(e.Base.SHA)
-		if e.Base.Ref != "" {
+		// A ref that is the SHA itself, as the GitHub Action passes it,
+		// adds nothing.
+		if e.Base.Ref != "" && !strings.HasPrefix(e.Base.SHA, e.Base.Ref) {
 			base += " (" + md(e.Base.Ref) + ")"
 		}
 	}
