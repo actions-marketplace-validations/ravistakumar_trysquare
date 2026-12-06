@@ -103,6 +103,11 @@ or `stale`.
 
 ## Known limits
 
+- **Not a sandbox.** Tests and mutants run as your user, with your files,
+  network and environment. Snapshots keep honest tests off your working
+  tree; they do not contain hostile ones. See
+  [SECURITY.md](../SECURITY.md#trust-model).
+
 - **Tests that build or run Go themselves** (for example with `go build` or
   `go run` from a test) do not see the overlay, so they test the original
   code, not the mutant.

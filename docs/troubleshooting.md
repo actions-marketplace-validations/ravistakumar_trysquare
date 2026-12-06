@@ -97,7 +97,7 @@ mutation for a quick loop (`--no-mutation`), or exclude generated code with
 |---|---|
 | `no trysquare release latest with trysquare_linux_amd64.tar.gz …` | No release is tagged yet. Use `uses: ravistakumar/trysquare@main` with `version: source`; see [ci.md](ci.md). |
 | No comment on the pull request | The workflow lacks `permissions: pull-requests: write`, or the pull request comes from a fork (fork pull requests get a read-only token; the job summary says the comment was skipped). |
-| A new comment on every push | The comment was posted with a personal token. The action only edits comments by a bot account (the default `GITHUB_TOKEN` posts as `github-actions[bot]`). |
+| A new comment on every push | The comment was posted with a personal token. The action only edits a comment by `github-actions[bot]` (the default `GITHUB_TOKEN`) that starts with `<!-- trysquare -->`. |
 | The trend row is missing | The cache had no earlier run for this branch, as on a pull request's first push. |
 | `base … does not name a commit` | The base commit is not in the checkout and could not be fetched. Use `actions/checkout` with `fetch-depth: 0`, or check the `base` input. |
 

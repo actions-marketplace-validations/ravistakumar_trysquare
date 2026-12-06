@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false # the tests need no git credentials
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -141,7 +143,10 @@ fail_on:
 ```
 
 The config is read from the base commit, so a pull request cannot relax its
-own checks; a change to `trysquare.yaml` is listed in the report. All keys:
+own checks by editing it; a change to `trysquare.yaml` is listed in the
+report. The pull request's tests do run in the job, though, so a verdict is
+no defense against a contributor who sets out to deceive it: see
+[Security](#security). All keys:
 [docs/config.md](config.md).
 
 ## Runs and trend
@@ -157,6 +162,30 @@ The workflow needs `contents: read`, plus `pull-requests: write` for the
 comment. GitHub gives pull requests from forks a read-only token, so the
 action skips the comment there and says so in the job summary; the report
 and the evidence artifact are still produced.
+
+The example checks out with `persist-credentials: false`, so the tests
+cannot read the job's git credentials from `.git/config`. In a private
+repository the action then cannot fetch the base commit; add
+`fetch-depth: 0` to the checkout so the base is already there.
+
+## Security
+
+trysquare is not a sandbox, and in CI it runs the pull request's own tests
+in the checkout. Code in a pull request can make its tests pass, end the job
+early or write its own report into the log; trysquare's verdict describes
+an honest change and does not stop one built to deceive it. Read the diff of
+a pull request from someone you do not trust before you trust its check.
+
+- Trigger the workflow with `pull_request`. Never use
+  `pull_request_target`, or `workflow_run`, with a checkout of the pull
+  request's code: that hands the code a token that can write to your
+  repository, and your secrets.
+- Do not run it on self-hosted runners for pull requests from people you
+  do not trust.
+- Keep `permissions` to the two above.
+
+What trysquare guards against on its side, and what it does not, is in
+[SECURITY.md](../SECURITY.md#trust-model).
 
 ## Runners and cost
 

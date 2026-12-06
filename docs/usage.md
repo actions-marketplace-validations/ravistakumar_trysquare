@@ -333,8 +333,10 @@ base 1a17d78 (main) → head 4323de7 · 2 files, +10 −7 · complete in 1s
 #### `--in-place`
 
 Tests and mutants normally run in a snapshot copy of the head under
-`.trysquare/snapshots/`, so they never touch your working tree, and so
-editing files during a run cannot mix two versions. `--in-place` runs them
+`.trysquare/snapshots/`, so a test that writes relative paths does not
+change your working tree, and editing files during a run cannot mix two
+versions. A snapshot is not a sandbox: tests still run as you and can reach
+any path you can. `--in-place` runs them
 in the working tree instead. The GitHub Action uses it because a CI
 checkout is disposable. Use it locally when tests need git-ignored files
 (a local `.env`, generated assets), which snapshots leave out. Mutants are
@@ -523,8 +525,10 @@ Each run writes `.trysquare/runs/<run-id>/`:
 | `base-tests.json`, `head-tests.json` | Per-test results on each side. |
 | `mutation.json` | With `--stryker` only. |
 
-The bundle holds snippets (changed lines and each mutant), not whole files,
-so it is safe to attach to a pull request.
+The bundle holds snippets (changed lines and each mutant), not whole files.
+`base-tests.json` and `head-tests.json` also keep the last lines of output of
+failing tests, so check that your tests print no secrets before you share a
+bundle.
 
 ## Reused runs
 

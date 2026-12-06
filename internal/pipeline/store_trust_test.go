@@ -85,3 +85,27 @@ func TestRefusesStoreTrackedUnderAnotherCase(t *testing.T) {
 		t.Fatalf("StoreDir = %v, want a refusal", err)
 	}
 }
+
+// With --in-place the head's tests share the checkout with the store, so
+// cached base results are not read either: the base tests always run.
+func TestInPlaceNeverReadsTheBaseCache(t *testing.T) {
+	r := calcRepo(t)
+	r.Commit(t, "base")
+	r.Write(t, "calc.go", "package calc\n\nfunc Add(a, b int) int { return a - b }\n")
+	o := Options{RepoDir: r.Dir, StoreDir: filepath.Join(t.TempDir(), "s"), NoMutation: true, InPlace: true}
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	cached := false
+	o.Progress = func(p Progress) {
+		if p.Stage == "tests-base" && strings.Contains(p.Message, "from cache") {
+			cached = true
+		}
+	}
+	if _, err := Run(context.Background(), o); err != nil {
+		t.Fatal(err)
+	}
+	if cached {
+		t.Fatal("an in-place run read base results from the cache")
+	}
+}

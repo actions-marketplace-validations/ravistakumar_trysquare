@@ -323,7 +323,9 @@ func (r *run) baseSuite(ctx context.Context, ws *golang.Workspace, pkgs []string
 	h := sha256.New()
 	fmt.Fprintf(h, "%s\x00%s\x00%s\x00%s\x00%s", r.e.Base.SHA, strings.Join(pkgs, ","), strings.Join(o.Flags, "\x01"), o.Timeout, goVersion)
 	path := r.store.CachePath(fmt.Sprintf("base-tests-%x.json", h.Sum(nil)))
-	if b, err := os.ReadFile(path); err == nil {
+	// In place, the head's tests run beside the store and could have
+	// written this file, so it is not trusted.
+	if b, err := os.ReadFile(path); err == nil && !r.o.InPlace {
 		var cached evidence.SuiteRun
 		if json.Unmarshal(b, &cached) == nil {
 			store.Touch(path)

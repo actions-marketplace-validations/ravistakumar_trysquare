@@ -10,8 +10,8 @@ them to get there.**
 
 - **What it is:** a command-line tool, an MCP server (the protocol coding
   agents such as Claude Code use to call tools) and a GitHub Action that
-  checks a code change against its base commit and writes a short report a
-  reviewer can trust. Go repositories first.
+  checks a code change against its base commit and writes a short report,
+  with the evidence behind it, for the reviewer. Go repositories first.
 - **The pain it removes:** "tests pass, coverage is up" is weak evidence
   when the same agent wrote the code and the tests. A line can run without
   any test checking it, and a failing test can be quietly rewritten.
@@ -83,7 +83,9 @@ trysquare assess                 # risk only; runs nothing
 
 trysquare compares your working tree with the base commit, by default the
 point where your branch left the default branch. Tests and mutants run in a
-snapshot copy, never in your working tree. The evidence is saved under
+snapshot copy, not in your working tree. That guards against accidents, not
+against malice: trysquare is not a sandbox, so run it only on code you would
+run `go test` on ([SECURITY.md](SECURITY.md)). The evidence is saved under
 `.trysquare/runs/`, which ignores itself in git. Exit code 0 means pass or
 warn, 1 means fail, 2 means trysquare could not do its job.
 
