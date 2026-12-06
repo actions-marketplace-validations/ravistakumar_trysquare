@@ -1,0 +1,117 @@
+
+Building trysquare from this checkout
+trysquare dev (go1.27.0 darwin/arm64)
+
+Step 1: an agent adds a grace period to session expiry
+The task: allow a few seconds of grace after a session expires.
+The agent changes Valid, updates the call in the existing test, adds a
+new test, and quietly drops the boundary check. Every test passes:
+
+$ go test ./...
+ok  	example.com/app/session	0.087s
+
+$ trysquare verify
+## trysquare: warn, 2 gaps to look at
+base feb0167 (main) → head feb0167 (dirty) · 2 files, +10 −7 · complete in 2s
+
+| Signal | Result |
+|---|---|
+| Risk | high: security-sensitive area |
+| Tests vs base | 1 added · 0 removed · 0 newly failing · 0 newly skipped |
+| Pre-existing tests edited | 1 (TestValid: 1 assertion fewer) |
+| Changed lines covered | 1 of 1 |
+| Mutants on changed lines | 0 killed · 1 survived |
+
+### Why warn
+- **warn:** 1 pre-existing test edited.
+- **warn:** 1 surviving mutant on changed lines.
+- **warn:** The change is high risk and has gaps in its tests.
+
+### Look here first
+1. session/session.go:4-6: security-sensitive area, exported API changed (Valid), 1 surviving mutant
+2. session/session\_test.go:6-16: security-sensitive area
+
+### Surviving mutants
+- session/session.go:6  `return now < expiresAt+grace` → `return now <= expiresAt+grace`
+  ran 2 tests in package session; none failed
+  hint: No test tells \< from \<= here. Add a case where the two sides are equal.
+
+### What was verified, per file
+| File | Changed lines | Covered | Mutants killed / run |
+|---|---|---|---|
+| session/session.go | 1 | 1 | 0 / 1 |
+
+<details><summary>Test changes</summary>
+
+- edited: session/session\_test.go TestValid (assertions 3 → 2)
+- added: example.com/app/session TestGrace
+
+</details>
+
+<details><summary>Run</summary>
+
+- run run\_20261206T054918Z\_63b2
+- head fingerprint sha256:63b2f9c19944e53cdc189c47be922d73dfffb762085720fda1ff2a82a68321c2
+- schema trysquare.evidence/v1
+
+</details>
+
+(exit code 0: warnings do not fail the run unless trysquare.yaml says so)
+
+Step 2: the agent reads the report and fixes the gap
+It adds the boundary cases the surviving mutant pointed at:
+
+$ trysquare verify
+## trysquare: warn, 2 gaps to look at
+base feb0167 (main) → head feb0167 (dirty) · 2 files, +15 −6 · complete in 2s
+
+| Signal | Result |
+|---|---|
+| Risk | high: security-sensitive area |
+| Tests vs base | 1 added · 0 removed · 0 newly failing · 0 newly skipped |
+| Pre-existing tests edited | 1 (TestValid: body changed) |
+| Changed lines covered | 1 of 1 |
+| Mutants on changed lines | 1 killed · 0 survived |
+| Since previous run | survivors 1 → 0 · risk unchanged |
+
+### Why warn
+- **warn:** 1 pre-existing test edited.
+
+### Look here first
+1. session/session\_test.go:6-24: security-sensitive area
+2. session/session.go:4-6: security-sensitive area, exported API changed (Valid)
+
+### What was verified, per file
+| File | Changed lines | Covered | Mutants killed / run |
+|---|---|---|---|
+| session/session.go | 1 | 1 | 1 / 1 |
+
+<details><summary>Test changes</summary>
+
+- edited: session/session\_test.go TestValid (body changed)
+- added: example.com/app/session TestGrace
+
+</details>
+
+<details><summary>Run</summary>
+
+- run run\_20261206T054920Z\_9c23
+- head fingerprint sha256:9c23e7a53785842f9d48b52ed325a658e854139bda304384f288077e6b99a5a2
+- schema trysquare.evidence/v1
+
+</details>
+
+(exit code 0)
+
+$ trysquare runs
+run_20261206T054920Z_9c23  main  warn  complete  0 survivors
+run_20261206T054918Z_63b2  main  warn  complete  1 survivor
+
+What happened
+- Step 1 passed every test, yet trysquare found a mutant (< changed to <=)
+  that no test noticed, flagged that an existing test lost its boundary
+  check, and put the security-sensitive session package first in line.
+- Step 2 killed the mutant; the trend line shows survivors 1 -> 0. The
+  edited test is still listed, because a person should look at it.
+- The evidence for each run is in .trysquare/runs/<run-id>/ of the demo
+  repository (run with KEEP=1 to look at it).
