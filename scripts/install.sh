@@ -37,7 +37,10 @@ archive="trysquare_${os}_${arch}.tar.gz"
 work=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/trysquare-install.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
-curl -fsSL --retry 3 -o "$work/$archive" "$url/$archive"
+if ! curl -fsSL --retry 3 -o "$work/$archive" "$url/$archive"; then
+	echo "no trysquare release $version with $archive at $url; check the version input, or use 'version: source' to build from the action's checkout" >&2
+	exit 1
+fi
 curl -fsSL --retry 3 -o "$work/checksums.txt" "$url/checksums.txt"
 want=$(awk -v f="$archive" '$2 == f || $2 == "*" f { print $1 }' "$work/checksums.txt")
 if [[ -z "$want" ]]; then

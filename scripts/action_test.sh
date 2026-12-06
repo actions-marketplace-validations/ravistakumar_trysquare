@@ -95,4 +95,59 @@ comment_case comment-edit $'42\n99'
 grep -q '^api -X PATCH repos/o/r/issues/comments/42 -F body=@' "$tmp/comment-edit.gh" || fail "comment-edit: marked comment 42 not edited: $(cat "$tmp/comment-edit.gh")"
 if grep -q 'issues/7/comments -F' "$tmp/comment-edit.gh"; then fail "comment-edit: posted a second comment"; fi
 
+# install.sh against a release laid out as .goreleaser.yaml builds it, served
+# by a fake curl that maps release URLs to local files.
+rel="$tmp/release"
+mkdir -p "$rel/stage" "$tmp/fakecurl"
+case "$(uname -s)" in Linux) os=linux ;; Darwin) os=darwin ;; esac
+case "$(uname -m)" in x86_64 | amd64) arch=amd64 ;; *) arch=arm64 ;; esac
+cp "$tmp/trysquare" "$root/LICENSE" "$root/README.md" "$rel/stage/"
+asset="trysquare_${os}_${arch}.tar.gz"
+tar -czf "$rel/$asset" -C "$rel/stage" trysquare LICENSE README.md
+if command -v sha256sum >/dev/null; then sum=$(sha256sum "$rel/$asset" | awk '{print $1}'); else sum=$(shasum -a 256 "$rel/$asset" | awk '{print $1}'); fi
+printf '%s  %s\n' "$sum" "$asset" >"$rel/checksums.txt"
+cat >"$tmp/fakecurl/curl" <<'CURL'
+#!/usr/bin/env bash
+# Fake curl: -o FILE URL. Serves $RELEASE_DIR/<last path element> when the URL
+# matches $WANT_PREFIX, else fails like curl -f on a 404.
+out= url=
+while [ $# -gt 0 ]; do case $1 in -o) out=$2; shift 2 ;; -*) shift ;; *) url=$1; shift ;; esac; done
+echo "$url" >>"$CURL_LOG"
+case $url in "$WANT_PREFIX"/*) ;; *) echo "curl: (22) The requested URL returned error: 404" >&2; exit 22 ;; esac
+f="$RELEASE_DIR/${url##*/}"
+[ -f "$f" ] || { echo "curl: (22) The requested URL returned error: 404" >&2; exit 22; }
+cp "$f" "$out"
+CURL
+chmod +x "$tmp/fakecurl/curl"
+
+install_case() { # name, version, want-prefix; prints the install log
+	local name=$1 version=$2 prefix=$3
+	: >"$tmp/$name.curl"
+	env PATH="$tmp/fakecurl:$PATH" CURL_LOG="$tmp/$name.curl" RELEASE_DIR="$rel" WANT_PREFIX="$prefix" \
+		VERSION="$version" INSTALL_DIR="$tmp/$name.bin" RUNNER_TEMP="$tmp" \
+		"${SHELL_FOR_ACTION:-bash}" "$root/scripts/install.sh" >"$tmp/$name.log" 2>&1
+}
+
+install_case latest latest https://github.com/ravistakumar/trysquare/releases/latest/download || { cat "$tmp/latest.log" >&2; fail "install latest failed"; }
+[ "$(tail -1 "$tmp/latest.log")" = "$tmp/latest.bin" ] || fail "install latest: did not print the install dir: $(cat "$tmp/latest.log")"
+"$tmp/latest.bin/trysquare" version | grep -q '^trysquare ' || fail "install latest: installed binary does not run"
+
+install_case tagged v0.1.0 https://github.com/ravistakumar/trysquare/releases/download/v0.1.0 || { cat "$tmp/tagged.log" >&2; fail "install v0.1.0 failed"; }
+[ -x "$tmp/tagged.bin/trysquare" ] || fail "install v0.1.0: no binary"
+
+cp "$rel/checksums.txt" "$tmp/checksums.good"
+printf '%s  %s\n' 0000000000000000000000000000000000000000000000000000000000000000 "$asset" >"$rel/checksums.txt"
+if install_case badsum latest https://github.com/ravistakumar/trysquare/releases/latest/download; then fail "install accepted a checksum mismatch"; fi
+grep -q 'checksum mismatch' "$tmp/badsum.log" || fail "badsum: no mismatch message: $(cat "$tmp/badsum.log")"
+[ ! -e "$tmp/badsum.bin/trysquare" ] || fail "badsum: binary installed anyway"
+printf '%s  %s\n' "$sum" other.tar.gz >"$rel/checksums.txt"
+if install_case noentry latest https://github.com/ravistakumar/trysquare/releases/latest/download; then fail "install accepted a missing checksum entry"; fi
+grep -q 'has no entry' "$tmp/noentry.log" || fail "noentry: no message: $(cat "$tmp/noentry.log")"
+cp "$tmp/checksums.good" "$rel/checksums.txt"
+
+# No release yet (or a tag that does not exist): say so and how to proceed.
+if install_case norelease v9.9.9 https://example.invalid; then fail "install succeeded with no release"; fi
+grep -q 'no trysquare release v9.9.9' "$tmp/norelease.log" || fail "norelease: unhelpful message: $(cat "$tmp/norelease.log")"
+grep -q 'version: source' "$tmp/norelease.log" || fail "norelease: does not suggest version: source"
+
 echo ok
