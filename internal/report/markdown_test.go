@@ -135,3 +135,18 @@ func TestBaseGivenAsSHAIsNotRepeated(t *testing.T) {
 		}
 	}
 }
+
+// A survivor that was not run again (time limit, --no-mutation) is not shown
+// as fixed: "survivors 1 → 0" alone would read as a fix.
+func TestTrendSaysWhatWasNotRechecked(t *testing.T) {
+	e := warnFull()
+	e.Trend = &evidence.Trend{
+		SurvivorsBefore: 1, SurvivorsAfter: 0, RiskBefore: "high", RiskAfter: "high",
+		Survivors: evidence.SurvivorTrend{Unknown: []string{"m_1"}},
+	}
+	got := Markdown(e)
+	want := "| Since previous run | survivors 1 → 0 · 1 not checked again · risk unchanged |"
+	if !strings.Contains(got, want) {
+		t.Errorf("got:\n%s\nwant a row %q", got, want)
+	}
+}

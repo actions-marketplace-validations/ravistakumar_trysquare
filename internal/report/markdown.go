@@ -85,7 +85,12 @@ func signals(b *strings.Builder, e *evidence.Evidence) {
 		if t.RiskBefore != t.RiskAfter {
 			risk = fmt.Sprintf("risk %s → %s", t.RiskBefore, t.RiskAfter)
 		}
-		row("Since previous run", fmt.Sprintf("survivors %d → %d · %s", t.SurvivorsBefore, t.SurvivorsAfter, risk))
+		survivors := fmt.Sprintf("survivors %d → %d", t.SurvivorsBefore, t.SurvivorsAfter)
+		if n := len(t.Survivors.Unknown); n > 0 {
+			// Not run this time (time limit, --no-mutation): not a fix.
+			survivors += fmt.Sprintf(" · %d not checked again", n)
+		}
+		row("Since previous run", survivors+" · "+risk)
 	}
 	b.WriteString("\n")
 }
