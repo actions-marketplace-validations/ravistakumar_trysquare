@@ -16,6 +16,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -97,12 +98,29 @@ func Parse(data []byte) (Config, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
 	if err := dec.Decode(&c); err != nil && !errors.Is(err, io.EOF) {
-		return Config{}, fmt.Errorf("%s: %w", FileName, err)
+		return Config{}, fmt.Errorf("%s: %w", FileName, readable(err))
 	}
 	if err := c.validate(); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", FileName, err)
 	}
 	return c, nil
+}
+
+// unknownField matches the YAML decoder's message for an unknown key, which
+// names a Go type that means nothing to someone editing trysquare.yaml.
+var unknownField = regexp.MustCompile(`^line (\d+): field (\S+) not found in type .*$`)
+
+// readable rewrites unknown-key errors as "line N: unknown key "k"".
+func readable(err error) error {
+	var te *yaml.TypeError
+	if !errors.As(err, &te) {
+		return err
+	}
+	msgs := make([]string, len(te.Errors))
+	for i, m := range te.Errors {
+		msgs[i] = unknownField.ReplaceAllString(m, `line $1: unknown key "$2"`)
+	}
+	return errors.New(strings.Join(msgs, "; "))
 }
 
 func (c Config) validate() error {

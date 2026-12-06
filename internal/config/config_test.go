@@ -131,3 +131,12 @@ func TestRulesIncludeConfigured(t *testing.T) {
 		t.Fatalf("got %+v, want the configured rule", last)
 	}
 }
+
+// An unknown key is reported in the config's own terms, not as a Go type.
+func TestParseUnknownKeyIsReadable(t *testing.T) {
+	_, err := Parse([]byte("version: 1\nfail_on:\n  survivor: true\n"))
+	want := `trysquare.yaml: line 3: unknown key "survivor"`
+	if err == nil || !strings.Contains(err.Error(), want) || strings.Contains(err.Error(), "struct") {
+		t.Fatalf("got %v, want an error containing %q and no Go type", err, want)
+	}
+}
