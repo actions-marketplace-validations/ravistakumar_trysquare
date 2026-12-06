@@ -8,6 +8,8 @@
 tests would notice if the new code were wrong, and whether the agent edited
 them to get there.**
 
+<p align="center"><img src="docs/demo.gif" alt="trysquare in 30 seconds" width="800"></p>
+
 - **What it is:** a command-line tool, an MCP server (the protocol coding
   agents such as Claude Code use to call tools) and a GitHub Action that
   checks a code change against its base commit and writes a short report,
