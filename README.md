@@ -184,7 +184,8 @@ Every stage, the mutation operators, statuses, verdicts and known limits:
 - Tests in other packages credited for coverage
 - Program-output probes and performance diffs
 - A numeric risk score (levels only)
-- Signed attestations, SARIF, HTML report, check-run annotations
+- Signed evidence bundles, SARIF, HTML report, check-run annotations (the
+  release archives do have signed build provenance)
 - A hosted service
 
 ## Project status

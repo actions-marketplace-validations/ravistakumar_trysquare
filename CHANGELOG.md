@@ -10,6 +10,7 @@ All notable changes are listed here. The format follows
 
 - Release binaries are built with the newest stable Go rather than the
   oldest one `go.mod` allows; v0.1.0's binaries were built with Go 1.25.0.
+- The GitHub Action's description says what it checks in plain words.
 
 ## [0.1.0] - 2026-12-06
 
