@@ -209,6 +209,26 @@ v0.1.0 is the first release. What has been checked:
 Not checked yet: pull requests from forks on real runners, and the MCP
 setup in Codex, Gemini CLI and Cursor.
 
+## How this was built
+
+With a coding agent, and the commit history says so: the `Co-Authored-By`
+lines name Claude. That makes this repository a case of its own question,
+so here is what stands behind the code:
+
+- **A design and a plan, in the repository:** the
+  [design](docs/superpowers/specs/2026-12-05-trysquare-design.md) and the
+  [build plan](docs/superpowers/plans/2026-12-05-trysquare-v0.1.md).
+- **Tests first, and existing tests are not edited to make a change pass.**
+  Both are rules in [AGENTS.md](AGENTS.md); the second is what trysquare
+  itself reports.
+- **It checks itself.** CI runs trysquare on every pull request to this
+  repository, and every push to `main` runs the published action at `@v0`.
+- **What was checked, and what was not,** is listed under
+  [Project status](#project-status).
+
+If you find a place where the tests pass and the code is wrong, please open
+an issue. That is the failure this tool exists to catch.
+
 ## Contributing
 
 Issues and pull requests are welcome, from people and from coding agents.
