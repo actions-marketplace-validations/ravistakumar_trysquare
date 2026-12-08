@@ -1,5 +1,5 @@
 name: trysquare verify
-description: Checks whether a pull request's tests would catch bugs in its changed lines, and whether existing tests were edited to pass.
+description: Checks whether tests would catch bugs in the lines a pull request changed, and whether existing tests were edited to pass.
 author: trysquare contributors
 branding:
   icon: check-square
