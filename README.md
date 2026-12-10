@@ -3,6 +3,7 @@
 [![CI](https://github.com/ravistakumar/trysquare/actions/workflows/ci.yml/badge.svg)](https://github.com/ravistakumar/trysquare/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Go 1.25+](https://img.shields.io/badge/go-1.25%2B-00ADD8.svg)](go.mod)
+[![M8ven Score](https://m8ven.ai/badge/mcp/ravistakumar-trysquare-ushupa?v=75e1a113a2c8acc25f1be982670afe92)](https://m8ven.ai/mcp/ravistakumar-trysquare-ushupa?s=readme)
 
 **Your coding agent says the tests pass. trysquare checks whether those
 tests would notice if the new code were wrong, and whether the agent edited
