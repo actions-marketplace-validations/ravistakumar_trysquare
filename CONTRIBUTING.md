@@ -50,9 +50,8 @@ them.
 
 Run `trysquare verify` on your own change before you open a pull request;
 CI runs it too. Fill in the pull request template: what changed and why,
-how it was checked, and anything trysquare flagged. If an agent wrote the
-change, say so. Add a line to `CHANGELOG.md` under "Unreleased" when
-behaviour changes.
+how it was checked, and anything trysquare flagged. Add a line to
+`CHANGELOG.md` under "Unreleased" when behaviour changes.
 
 ## Releases
 

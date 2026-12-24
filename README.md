@@ -29,10 +29,10 @@ them to get there.**
 
 > **Slow test suite?** Each mutant reruns its package's tests, one mutant at a
 > time, up to 40 mutants or about 15 minutes by default. For a quick check, run
-> `trysquare verify --no-mutation`. It runs the affected tests once on your
-> change and once on the base commit, and still reports edited, removed,
-> skipped and newly failing tests, but not whether your tests would catch a
-> bug.
+> `trysquare verify --no-mutation`. It runs the affected tests on your change
+> and on the base commit (base results are cached), and still reports edited,
+> removed, skipped and newly failing tests, but not whether your tests would
+> catch a bug.
 
 ## See it
 
@@ -227,10 +227,11 @@ decisions that shaped it:
 - **Its own mutation engine,** not a wrapper around an existing one, so a
   report can show the exact mutant and how many tests ran without noticing
   it, and the evidence can track that mutant from one run to the next.
-- **Changed lines only, in a fixed order.** At most one mutant per changed line
-  and, by default, 40 per run, so results can be repeated.
-- **The rules come from the base commit,** so a change cannot relax its own
-  checks.
+- **Changed lines only, in a fixed order,** with the last run's survivors
+  first. At most one mutant per changed line and, by default, 40 per run, so
+  results repeat unless a run hits its time limit.
+- **The config comes from the base commit,** so a change cannot loosen it.
+  Ignore comments that a change adds are reported.
 - **Advisory by default.** Newly failing tests, a broken build or a package that
   crashes or times out fail a run. A person decides about the rest.
 
