@@ -27,12 +27,12 @@ them to get there.**
   time, and an agent can call it in a loop to fix its own work before you
   see it.
 
-> **Slow test suite?** Every mutant reruns its package's tests, one mutant at
-> a time and up to 40 per run by default, so a full check takes longer when
-> those tests are slow. For a quick check, run
-> `trysquare verify --no-mutation`: it skips the mutants, runs the affected
-> tests once on your change and once on the base commit, and still reports
-> tests that were edited, removed, skipped or newly failing.
+> **Slow test suite?** Each mutant reruns its package's tests, one mutant at a
+> time, up to 40 mutants or about 15 minutes by default. For a quick check, run
+> `trysquare verify --no-mutation`. It runs the affected tests once on your
+> change and once on the base commit, and still reports edited, removed,
+> skipped and newly failing tests, but not whether your tests would catch a
+> bug.
 
 ## See it
 
@@ -158,7 +158,8 @@ on the pull request up to date, uploads the evidence bundle, and compares
 each push with the previous one. A complete workflow and a real pull request
 comment: [docs/ci.md](docs/ci.md).
 
-By default only newly failing tests and a broken build fail the job.
+By default only newly failing tests, a broken build or a package that crashes
+or times out fail the job.
 Survivors, edited tests, uncovered lines and risk are warnings until a
 repository opts in with `trysquare.yaml`, which is read from the base commit
 so a change cannot relax its own checks: [docs/config.md](docs/config.md).
@@ -224,17 +225,18 @@ the tests, a green run says little, so check the tests themselves. The
 decisions that shaped it:
 
 - **Its own mutation engine,** not a wrapper around an existing one, so a
-  report can show the exact mutant, the tests that ran and still passed, and
-  whether the same mutant survived the last run.
-- **Changed lines only, with fixed limits.** At most one mutant per changed
-  line and 40 per run, in a fixed order, so results can be repeated.
+  report can show the exact mutant and how many tests ran without noticing
+  it, and the evidence can track that mutant from one run to the next.
+- **Changed lines only, in a fixed order.** At most one mutant per changed line
+  and, by default, 40 per run, so results can be repeated.
 - **The rules come from the base commit,** so a change cannot relax its own
   checks.
-- **Advisory by default.** Only newly failing tests and a broken build fail a
-  run; a person decides about the rest.
+- **Advisory by default.** Newly failing tests, a broken build or a package that
+  crashes or times out fail a run. A person decides about the rest.
 
-The [design](docs/superpowers/specs/2026-12-05-trysquare-design.md) has the
-alternatives that were considered and why they were dropped.
+The design lists
+[the alternatives](docs/superpowers/specs/2026-12-05-trysquare-design.md#approaches-considered)
+that were considered and why they were dropped.
 
 How it is tested:
 
@@ -245,8 +247,8 @@ How it is tested:
   repository, and every push to `main` runs the published action at `@v0`.
   Run on its own v0.1.0 changes, it found a real gap: no test checked the
   tool version recorded in the evidence. One does now.
-- **What was checked, and what was not,** is listed under
-  [Project status](#project-status).
+
+[Project status](#project-status) lists what has been checked and what has not.
 
 If you find a place where the tests pass and the code is wrong, please open
 an issue. That is the failure this tool exists to catch.
