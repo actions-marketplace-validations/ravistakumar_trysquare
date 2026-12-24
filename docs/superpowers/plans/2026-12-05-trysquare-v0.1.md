@@ -23,7 +23,7 @@
 - Config is read from the base commit; head edits to `trysquare.yaml` are reported, not applied.
 - Code style follows the sibling holdfast repo: package doc comments explain why, table tests with failure messages of the form `got X, want Y` plus context, no testify.
 - All git invocations set `GIT_OPTIONAL_LOCKS=0`, `LC_ALL=C`, and the forced options in Task 6.
-- Every commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Local commits only; no push.
+- Local commits only; no push.
 - Dev environment in the authoring sandbox (not committed): `GOCACHE`, `GOMODCACHE` and `GOFLAGS=-modcacherw` pointed at a scratch directory, with `GOPROXY=off` (dependencies were already in that module cache).
 
 ## Review Focus

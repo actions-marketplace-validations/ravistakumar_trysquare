@@ -12,4 +12,4 @@
 
 ## Notes for the reviewer
 
-<!-- Anything trysquare flagged, trade-offs, what is not covered. If an AI agent wrote this change, say which. -->
+<!-- Anything trysquare flagged, trade-offs, what is not covered. -->
