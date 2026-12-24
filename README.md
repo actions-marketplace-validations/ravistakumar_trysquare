@@ -27,6 +27,13 @@ them to get there.**
   time, and an agent can call it in a loop to fix its own work before you
   see it.
 
+> **Slow test suite?** Every mutant reruns its package's tests, one mutant at
+> a time and up to 40 per run by default, so a full check takes longer when
+> those tests are slow. For a quick check, run
+> `trysquare verify --no-mutation`: it skips the mutants, runs the affected
+> tests once on your change and once on the base commit, and still reports
+> tests that were edited, removed, skipped or newly failing.
+
 ## See it
 
 An agent adds a grace period to session expiry. `go test` passes, and the
@@ -104,7 +111,7 @@ In your own Go repository, on a branch or with uncommitted changes:
 
 ```bash
 trysquare verify                 # full check, with mutation testing
-trysquare verify --no-mutation   # a quick check in seconds
+trysquare verify --no-mutation   # quick check: tests and test edits, no mutants
 trysquare assess                 # risk only; runs nothing
 ```
 
@@ -212,18 +219,32 @@ setup in Codex, Gemini CLI and Cursor.
 
 ## How this was built
 
-With a coding agent, and the commit history says so: the `Co-Authored-By`
-lines name Claude. That makes this repository a case of its own question,
-so here is what stands behind the code:
+trysquare is Ravi Subedi's idea: when a coding agent writes both the code and
+the tests, a green run says little, so check the tests themselves. The
+decisions that shaped it:
 
-- **A design and a plan, in the repository:** the
-  [design](docs/superpowers/specs/2026-12-05-trysquare-design.md) and the
-  [build plan](docs/superpowers/plans/2026-12-05-trysquare-v0.1.md).
+- **Its own mutation engine,** not a wrapper around an existing one, so a
+  report can show the exact mutant, the tests that ran and still passed, and
+  whether the same mutant survived the last run.
+- **Changed lines only, with fixed limits.** At most one mutant per changed
+  line and 40 per run, in a fixed order, so results can be repeated.
+- **The rules come from the base commit,** so a change cannot relax its own
+  checks.
+- **Advisory by default.** Only newly failing tests and a broken build fail a
+  run; a person decides about the rest.
+
+The [design](docs/superpowers/specs/2026-12-05-trysquare-design.md) has the
+alternatives that were considered and why they were dropped.
+
+How it is tested:
+
 - **Tests first, and existing tests are not edited to make a change pass.**
   Both are rules in [AGENTS.md](AGENTS.md); the second is what trysquare
   itself reports.
 - **It checks itself.** CI runs trysquare on every pull request to this
   repository, and every push to `main` runs the published action at `@v0`.
+  Run on its own v0.1.0 changes, it found a real gap: no test checked the
+  tool version recorded in the evidence. One does now.
 - **What was checked, and what was not,** is listed under
   [Project status](#project-status).
 
