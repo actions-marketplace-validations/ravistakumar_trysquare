@@ -32,7 +32,7 @@ in `$(go env GOPATH)/bin` (usually `~/go/bin`); that directory must be on
 your `PATH`. Prebuilt binaries for Linux and macOS on amd64 and arm64, with
 checksums and build provenance, are on the
 [releases page](https://github.com/ravistakumar/trysquare/releases); the
-[README](../README.md#install) shows how to download and check one.
+[install page](install.md) shows how to download and check one.
 
 `trysquare version` reports the release, such as `v0.1.0`. A binary built
 from a clone (`go install ./cmd/trysquare`) reports `dev`.

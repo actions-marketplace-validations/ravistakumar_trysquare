@@ -8,6 +8,9 @@ All notable changes are listed here. The format follows
 
 ### Changed
 
+- The README is shorter: one sentence, the demo film with a sharper copy
+  (`docs/demo.mp4`), the install and a first run. The details moved to
+  pages in `docs/`.
 - Release binaries are built with the newest stable Go rather than the
   oldest one `go.mod` allows; v0.1.0's binaries were built with Go 1.25.0.
 - The GitHub Action's description says what it checks in plain words.
