@@ -110,6 +110,6 @@ failures with [`fail_on`](../../docs/config.md).
 
 ## Next
 
-- Run it on your own repository: [Quick start](../../README.md#quick-start)
+- Run it on your own repository: [Start](../../README.md#start)
 - Let your coding agent run this loop itself: [docs/mcp.md](../../docs/mcp.md)
 - Put it in CI: [docs/ci.md](../../docs/ci.md)

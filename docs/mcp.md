@@ -19,7 +19,7 @@ the evidence bundle, and diagnostics go to stderr.
 
 ## Register the server
 
-Install the binary first (see the README), so `trysquare` is on `PATH`.
+Install the binary first (see [install](install.md)), so `trysquare` is on `PATH`.
 
 ### Claude Code
 
